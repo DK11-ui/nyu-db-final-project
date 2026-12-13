@@ -26,6 +26,8 @@ SPECS = {
     "cdc_places": dict(source_code="CDC_PLACES", kind="county_measures", fips="countyfips", release_col=None,
                        columns={c: (m, 1) for c, m in PLACES.items()}, ranges={c: (0, 100) for c in PLACES}),
     "ins_aps": dict(source_code="INS_APS", kind="documents"),
+    # coded APS feed: statements + codes.csv (ICD-10 per statement) = labelled unstructured data; re-trains the text model
+    "ins_aps_coded": dict(source_code="INS_APS_CODE", kind="coded_documents"),
 }
 
 

@@ -7,6 +7,7 @@
 * explanations (CountyFactorDriver) for v2.0, after checking that re-fitting v2.0's specification on the Part III
   snapshot reproduces its 376 proposed factors exactly (reproducibility test)
 """
+from pathlib import Path
 from datetime import date
 from decimal import Decimal
 import pandas as pd
@@ -34,6 +35,10 @@ RULES = [
     ("CHAMPION_GAP_V2", "MODEL", 0.1759, "Calibration gap of v2.0 measured in Part III (its registry row predates the metric).", "Model Risk Committee"),
     ("DRIFT_PSI_SHIFT", "DATA", 0.10, "PSI at or above this marks a feature SHIFT.", "Actuarial Data Office"),
     ("DRIFT_PSI_ALERT", "DATA", 0.25, "PSI at or above this marks DRIFT and alerts the data steward.", "Actuarial Data Office"),
+    ("TEXT_RETRAIN_MIN_DOCS", "MODEL", 40, "Re-train the condition-from-text model once this many new coded statements have arrived.", "Chief Underwriter"),
+    ("TEXT_F1_DRIFT_MAX", "MODEL", 0.05, "Re-train when the text model's macro-F1 on new statements falls more than this below its test score.", "Chief Underwriter"),
+    ("TEXT_F1_TOLERANCE", "MODEL", 0.02, "A re-trained text model may lose at most this much macro-F1 on the frozen test set.", "Model Risk Committee"),
+    ("TEXT_MIN_RECALL", "MODEL", 0.85, "Lowest recall allowed for any condition (a missed condition means a missed non-disclosure).", "Chief Underwriter"),
 ]
 AGE_BANDS = [(18, 29), (30, 39), (40, 49), (50, 59), (60, 64)]
 HOSP = {1000: 1.0, 2000: 1.85, 3000: 2.6}
@@ -82,6 +87,7 @@ class Command(BaseCommand):
                 User.objects.create_superuser("admin", "admin@example.com", DEMO_PASSWORD)
             self.pending_v2()
         self.v2_explanations()
+        self.text_model()
         self.stdout.write(self.style.SUCCESS(f"seeded: {len(RULES)} rules, {RatebookRate.objects.count()} ratebook cells, {len(USERS) + 1} users"))
 
     def northeast_agent(self):
@@ -120,3 +126,23 @@ class Command(BaseCommand):
         diff = max(abs(float(filed[f]) - round(float(x), 4)) for f, x in zip(res["df"].county_fips, res["factors"]))
         n = registry.store_drivers(v2, res)
         self.stdout.write(f"v2.0 reproducibility: max |refit factor - filed factor| = {diff:.4f}; {n} explanation rows stored")
+
+    def text_model(self):
+        """First coded APS delivery (synthetic) -> catalogue it and train the initial condition-from-text model v1.0."""
+        import shutil
+        from django.conf import settings
+        from riskengine import textmodel
+        if textmodel.champion():
+            return
+        base = Path(settings.BASE_DIR)
+        src = next((d / "aps_coded" / "ingest_date=2026-11-18" for d in (base.parent / "data_release", base / "data_release")   # repo / Azure layout
+                    if (d / "aps_coded" / "ingest_date=2026-11-18").is_dir()), None)
+        if src is None:
+            self.stdout.write("text model: coded APS feed not found; skipped")
+            return
+        dst = lake.ensure("bronze", textmodel.FOLDER, "ingest_date=2026-11-18")
+        for f in src.iterdir():
+            shutil.copy(f, dst / f.name)
+        n, _ = textmodel.ingest_coded("2026-11-18", sorted(dst.glob("*.txt")), "seed")
+        (status, mv, summary), _ = textmodel.check_and_retrain("seed")
+        self.stdout.write(f"text model: {n} coded statements; {summary}")

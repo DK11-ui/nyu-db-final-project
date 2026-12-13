@@ -9,6 +9,7 @@ from django.db.models import Count, Avg, Min, Max
 from core.models import ModelVersion, RateAdjustment
 from workflow.models import WorkflowInstance
 from workflow.services import engine
+from riskengine import textmodel
 from workflow.services.quoting import first_of_next_month, SERIES, BASE_PLAN
 
 
@@ -45,7 +46,7 @@ def approve(model, *, user, effective_date, note):
     withdrawn = (RateAdjustment.objects.filter(series_name=SERIES, plan_name=BASE_PLAN, status="PROPOSED").exclude(model=model)
                  .filter(model__model_id__lt=model.model_id).update(status="WITHDRAWN"))
     approved = proposed.update(status="APPROVED", approved_by=who[:40], effective_date=effective_date)
-    retired = ModelVersion.objects.filter(status="APPROVED").exclude(pk=model.pk).update(status="RETIRED")
+    retired = ModelVersion.objects.filter(status="APPROVED").exclude(model_name=textmodel.MODEL_NAME).exclude(pk=model.pk).update(status="RETIRED")
     model.status = "APPROVED"
     model.metrics = (model.metrics or {}) | {"approved_by": who, "approved_at": datetime.now().isoformat(timespec="seconds"),
                                              "approval_note": note.strip(), "effective_date": str(effective_date)}

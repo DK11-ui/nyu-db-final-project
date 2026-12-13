@@ -42,6 +42,7 @@ USECASES = [
     ("UC-D1", "Ingest data and re-train", "Scheduler (timer), pipeline", "detect, DQ, conform, drift, re-train, gates, register", "DataAsset, DataQualityResult, CountyMeasure, DriftResult, ModelVersion, RateAdjustment"),
     ("UC-D2", "Resolve a data-quality block", "Data steward", "blocking rule failed: correct and re-land the file", "DataQualityResult, WorkflowTask"),
     ("UC-R1", "Approve model and county rates", "Actuary", "accuracy, fairness, bounds; effective date; supersede", "ModelVersion, RateAdjustment, mv_current_rate"),
+    ("UC-R2", "Approve re-trained text model", "Chief underwriter", "triggered by new coded statements; no regression, better on new data, negation checks, recall floor", "ModelVersion, Document, DocumentCondition, WorkflowTask"),
 ]
 json.dump([dict(id=a, name=b, actors=c, rules=d, data=e) for a, b, c, d, e in USECASES], open(f"{OUT}/usecases4.json", "w"), indent=1)
 
@@ -50,13 +51,13 @@ def usecase_diagram():
     W, H = 1560, 900
     P = []
     pos = {"UC-Q1": (560, 130), "UC-Q2": (560, 225), "UC-Q3": (560, 320), "UC-A1": (560, 420), "UC-A2": (560, 520), "UC-B1": (560, 620), "UC-P1": (560, 720),
-           "UC-U1": (980, 530), "UC-I1": (980, 680), "UC-D1": (900, 150), "UC-D2": (1050, 262), "UC-R1": (900, 380)}
+           "UC-U1": (980, 530), "UC-I1": (980, 680), "UC-D1": (900, 150), "UC-D2": (1050, 262), "UC-R1": (900, 380), "UC-R2": (1010, 805)}
     RX, RY = 150, 34
     act = {"cust": (130, 380, "Customer /\napplicant"), "agent": (130, 160, "Agent\n(licensed)"), "phys": (130, 600, "Attending\nphysician"),
            "sched": (1420, 110, "Scheduler\n(timer)"), "stew": (1420, 260, "Data steward"), "uw": (1420, 530, "Underwriter"),
-           "act": (1420, 390, "Actuary"), "gw": (1420, 810, "Payment gateway\n(external)"), "rules": (1420, 660, "Rules engine\n(system)")}
+           "act": (1420, 390, "Actuary"), "gw": (130, 790, "Payment gateway\n(external)"), "rules": (1420, 660, "Rules engine\n(system)")}
     links = {"cust": ["UC-Q1", "UC-Q3", "UC-A1", "UC-B1", "UC-P1"], "agent": ["UC-Q1", "UC-Q3", "UC-A1", "UC-B1"], "phys": ["UC-A2"],
-             "sched": ["UC-D1"], "stew": ["UC-D2", "UC-D1"], "uw": ["UC-U1"], "act": ["UC-R1"], "gw": ["UC-P1"], "rules": ["UC-U1", "UC-I1"]}
+             "sched": ["UC-D1"], "stew": ["UC-D2", "UC-D1"], "uw": ["UC-U1", "UC-R2"], "act": ["UC-R1"], "gw": ["UC-P1"], "rules": ["UC-U1", "UC-I1"]}
     import math
     def ep(u, tx, ty):
         x, y = pos[u]; a = math.atan2(ty - y, tx - x)
@@ -360,22 +361,59 @@ def business():
 
 # ======================================================================= 7. data architecture
 def data_arch():
-    src = r'''digraph D { graph [rankdir=LR, fontname="Helvetica", fontsize=17, labelloc=t, label="Data architecture: external risk data and internal business data kept apart, joined only through approved factors", nodesep=0.45, ranksep=0.55, pad=0.25];
-''' + N + E + r'''
-subgraph cluster_ext { label="EXTERNAL RISK DATA (public, county level)"; style="rounded,filled"; fillcolor="#E8F5E9"; color="#2E7D32"; fontsize=12;
-  e1 [label="CDC PLACES\n(BRFSS prevalence)"]; e2 [label="County Health Rankings\n(+ March 2026 supplement)"]; e3 [label="HUD ZIP-county\ncrosswalk"]; e4 [label="PubMed metadata"]; }
-subgraph cluster_lake { label="DATA LAKE (ADLS Gen2)"; style="rounded,filled"; fillcolor="#F5F5F5"; color="#3949AB"; fontsize=12;
-  b [label="BRONZE\nraw, immutable,\nSHA-256 catalogued", fillcolor="#EFE6D8"]; s [label="SILVER\nconformed long format\nCSV + Parquet", fillcolor="#E0E0E0"]; g [label="GOLD\nfeature snapshot (latest\nperiod), models, proposals", fillcolor="#FFF3C4"]; }
-subgraph cluster_int { label="INTERNAL BUSINESS DATA (PHI / PII, consent-controlled)"; style="rounded,filled"; fillcolor="#FFEBEE"; color="#C62828"; fontsize=12;
-  i1 [label="Applications, declared\nconditions, consents"]; i2 [label="Physician statements\n(unstructured text)"]; i3 [label="Contracts, premiums,\nparties, commissions"]; i4 [label="Payments\n(tokens only)"]; }
-subgraph cluster_wh { label="OPERATIONAL WAREHOUSE (MySQL, Part III normalized + Part IV workflow)"; style="rounded,filled"; fillcolor="#FFF8E1"; color="#B26A00"; fontsize=12;
-  m1 [label="CountyMeasure\n(+ History, partitioned)"]; m2 [label="ModelVersion, ModelFeature,\nModelFairnessResult, DriftResult"]; m3 [label="RateAdjustment\nPROPOSED -> APPROVED"];
-  m4 [label="Quote, QuoteRequest,\nPolicyApplication, Binder"]; m5 [label="Document,\nDocumentCondition"]; m6 [label="Contract ...\nProductionCredit"]; }
-e1 -> b; e2 -> b; e3 -> b; e4 -> b; b -> s [label="validate, conform"]; s -> g [label="latest period"]; s -> m1 [label="bulk load"]; g -> m2 [label="re-train, gates"]; m2 -> m3;
-m3 -> m4 [label="county factor\n(only link between\nexternal and internal)", color="#B26A00", penwidth=2];
-i1 -> m4; i2 -> b [label="ins_aps (PHI)", style=dashed]; b -> m5 [label="NLP", style=dashed]; m5 -> m4 [label="non-disclosure\ncheck", style=dashed]; i4 -> m6; m4 -> m6 [label="issue"]; i3 -> m6;
-}'''
-    dot("data_architecture_p4", src)
+    """Hand-placed SVG, portrait-friendly (three columns), so it prints upright and readable on a letter page."""
+    W, H = 1000, 880
+    o = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family="Helvetica, Arial, sans-serif">',
+         '<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#444"/></marker>'
+         '<marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B26A00"/></marker></defs>',
+         f'<rect width="{W}" height="{H}" fill="white"/>']
+    def text(x, y, lines, size=15, anchor="middle", color="#111", weight="normal"):
+        for i, l in enumerate(lines):
+            o.append(f'<text x="{x}" y="{y + i * (size + 3)}" font-size="{size}" text-anchor="{anchor}" fill="{color}" font-weight="{weight}">{html.escape(l)}</text>')
+    def cluster(x, y, w, h, title, fill, stroke, tx=None, anchor="middle"):
+        o.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" fill="{fill}" stroke="{stroke}" stroke-width="2"/>')
+        text(tx if tx is not None else x + w / 2, y + 22, [title], 15, anchor, stroke, "bold")
+    def node(x, y, w, h, lines, fill="white"):
+        o.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="9" fill="{fill}" stroke="#333" stroke-width="1.4"/>')
+        text(x + w / 2, y + h / 2 - (len(lines) - 1) * 9 + 5, lines, 15)
+    def arrow(pts, dashed=False, color="#444", width=1.6, marker="a"):
+        d = " ".join(f"{'M' if i == 0 else 'L'}{x},{y}" for i, (x, y) in enumerate(pts))
+        o.append(f'<path d="{d}" fill="none" stroke="{color}" stroke-width="{width}"{" stroke-dasharray=\"7,5\"" if dashed else ""} marker-end="url(#{marker})"/>')
+    text(W / 2, 30, ["Data architecture: external risk data and internal business data kept apart, joined only through approved factors"], 17, weight="bold")
+    C1, C2, C3, NW = 30, 340, 650, 260
+    # sources
+    cluster(20, 48, 470, 182, "EXTERNAL RISK DATA (public, county level)", "#E8F5E9", "#2E7D32")
+    node(35, 84, 215, 56, ["CDC PLACES", "(BRFSS prevalence)"]); node(260, 84, 215, 56, ["County Health Rankings", "(+ March 2026 supplement)"])
+    node(35, 156, 215, 56, ["HUD ZIP-county", "crosswalk"]); node(260, 156, 215, 56, ["PubMed metadata"])
+    cluster(510, 48, 470, 182, "INTERNAL BUSINESS DATA (PHI / PII, consent)", "#FFEBEE", "#C62828")
+    node(525, 84, 215, 56, ["Applications, declared", "conditions, consents"]); node(750, 84, 215, 56, ["Contracts, premiums,", "parties, commissions"])
+    node(525, 156, 215, 56, ["Physician statements (text);", "coded feed with ICD-10"]); node(750, 156, 215, 56, ["Payments", "(tokens only)"])
+    # lake
+    cluster(20, 290, 900, 132, "DATA LAKE (ADLS Gen2)", "#F5F5F5", "#3949AB", tx=908, anchor="end")
+    node(C1, 330, NW, 74, ["BRONZE", "raw, immutable,", "SHA-256 catalogued"], "#EFE6D8"); node(C2, 330, NW, 74, ["SILVER", "conformed long format,", "CSV + Parquet"], "#E0E0E0")
+    node(C3, 330, NW, 74, ["GOLD", "feature snapshot, models", "(rate + text), proposals"], "#FFF3C4")
+    arrow([(C1 + NW, 367), (C2, 367)]); text(315, 322, ["validate, conform"], 13)
+    arrow([(C2 + NW, 367), (C3, 367)]); text(625, 322, ["latest period"], 13)
+    arrow([(110, 230), (110, 330)]); text(118, 262, ["public releases"], 13, "start")
+    arrow([(632, 212), (632, 270), (230, 270), (230, 330)], dashed=True); text(430, 264, ["ins_aps, ins_aps_coded (PHI)"], 13)
+    # warehouse
+    o.append('<rect x="20" y="470" width="900" height="392" rx="12" fill="#FFF8E1" stroke="#B26A00" stroke-width="2"/>')
+    text(470, 854, ["OPERATIONAL WAREHOUSE (MySQL: Part III normalized + Part IV workflow)"], 15, color="#B26A00", weight="bold")
+    node(C2, 512, NW, 70, ["CountyMeasure", "(+ History, partitioned)"]); node(C3, 512, NW, 70, ["ModelVersion: rate and", "text models; Feature,", "Fairness, DriftResult"])
+    node(C1, 632, NW, 74, ["Document,", "DocumentCondition", "(ICD-10 labels, NLP tags)"]); node(C3, 632, NW, 70, ["RateAdjustment", "PROPOSED -> APPROVED"])
+    node(C2, 762, NW, 70, ["Quote, QuoteRequest,", "PolicyApplication, Binder"]); node(C3, 762, NW, 70, ["Contract ...", "ProductionCredit"])
+    arrow([(470, 404), (470, 512)]); text(478, 452, ["bulk load"], 13, "start")
+    arrow([(780, 404), (780, 512)]); text(788, 452, ["re-train, gates"], 13, "start")
+    arrow([(160, 404), (160, 632)], dashed=True); text(168, 440, ["NLP: dictionary +", "approved text model"], 13, "start")
+    arrow([(C1 + NW, 650), (315, 650), (315, 607), (715, 607), (715, 582)], dashed=True); text(515, 600, ["ICD-10 labels re-train the text model"], 13)
+    arrow([(780, 582), (780, 632)])
+    arrow([(700, 702), (575, 762)], color="#B26A00", width=3, marker="o"); text(600, 718, ["county factor: the only link", "between external and internal"], 13, "end", "#B26A00", "bold")
+    arrow([(200, 706), (C2, 790)], dashed=True); text(150, 772, ["non-disclosure", "check"], 13)
+    arrow([(C2 + NW, 797), (C3, 797)]); text(625, 788, ["issue"], 13)
+    arrow([(950, 230), (950, 797), (C3 + NW, 797)]); o.append('<text x="964" y="520" font-size="13" text-anchor="middle" fill="#111" transform="rotate(90 964 520)">applications, policies and payments written by the workflow app</text>')
+    o.append("</svg>")
+    open(f"{OUT}/data_architecture_p4.svg", "w").write("\n".join(o))
+    png("data_architecture_p4", zoom=2.4)
 
 
 # ======================================================================= 8. final reference architecture (layered SVG)
@@ -383,7 +421,7 @@ def reference():
     W = 1900
     bands = [
         ("VISION > PRINCIPLES > POLICIES > PROCESSES", "#FAFAFA", "#999999", [
-            ("Vision", "Price chronic-disease risk fairly\nand explain every price", 0), ("Principles", "Data as an asset; one source of truth;\nprivacy by design; humans approve models", 0),
+            ("Vision", "Price chronic-disease risk fairly\nand explain every price", 0), ("Principles", "Data as an asset; one source of truth;\nprivacy by design; humans approve", 0),
             ("Policies", "Business rules as data; consent;\nPCI tokenization; model-risk gates", 1), ("Processes", "BPMN quote-to-policy and\nrate revision, run by the engine", 1)]),
         ("1. BUSINESS ARCHITECTURE (TOGAF) - value chain", "#FFF6BF", "#A88B00", [
             ("Products", "Hospital indemnity + critical-\nillness rider; ratebook", 1), ("Sales", "Quote, explain, accept\n(web, agent, worksite)", 1),
@@ -392,7 +430,7 @@ def reference():
         ("2. APPLICATION ARCHITECTURE", "#E3F2FD", "#1565C0", [
             ("Presentation", "Django templates, role\ndashboards, SVG charts", 1), ("Web framework", "Django views, auth, CSRF,\nsessions, admin", 1),
             ("Services", "quoting, policy, actuarial\n(one transaction each)", 1), ("Workflow engine", "Instances, role task queues,\ntransitions, audit trail", 1),
-            ("Data-driven module", "riskengine: pipeline, DQ, drift,\nre-training, NLP, explanations", 1), ("ORM", "39 Part III tables mapped\n+ 13 new migrated tables", 1)]),
+            ("Data-driven module", "riskengine: pipeline, DQ, drift,\nre-training (rate + text model), NLP", 1), ("ORM", "39 Part III tables mapped\n+ 13 new migrated tables", 1)]),
         ("3. INFORMATION ARCHITECTURE - pyramid of knowledge (DIKW)", "#F3E5F5", "#7B1FA2", [
             ("Data", "Bronze files: public releases,\nphysician statements", 0), ("Information", "Silver + warehouse: measures,\napplications, contracts", 0),
             ("Knowledge", "Predictions, factor drivers,\nNLP tags, drift, fairness", 1), ("Wisdom", "Approved factors, underwriting\ndecisions, explained prices", 1)]),
@@ -401,27 +439,31 @@ def reference():
             ("Azure Database for MySQL", "Flexible Server 8.0,\nSweden Central", 0), ("ADLS Gen2", "bronze / silver / gold,\nParquet", 0),
             ("Synapse + Power BI", "Serverless SQL\non Parquet", 0), ("Key Vault + Entra ID", "Secrets, managed\nidentity", 0)]),
         ("5. MANAGEMENT, MONITORING AND BUILD", "#ECEFF1", "#455A64", [
-            ("Monitoring", "PipelineRun, DriftResult,\nX-SQL-Queries header", 1), ("Testing", "34 automated tests +\nPlaywright end to end", 1),
+            ("Monitoring", "PipelineRun, DriftResult,\nX-SQL-Queries header", 1), ("Testing", "37 automated tests +\nPlaywright end to end", 1),
             ("Build & release", "GitHub, Django migrations,\nreset_demo.sh", 1), ("Operations", "Azure Monitor /\nApplication Insights", 0)]),
         ("6. GOVERNANCE - cross-cutting", "#FFEBEE", "#C62828", [
             ("Data quality", "7 rules per release;\nblocking vs warning", 1), ("Lineage & lifecycle", "DataAsset, AssetLineage,\nhistory, archiving", 0),
             ("Loss / leakage prevention", "Consent trigger, tokens,\nroles, PHI in private lake", 1), ("Bias & fairness", "Calibration-gap gate;\nno protected attributes", 1),
             ("Accountability & transparency", "Named approvals, audit trail,\nprice explanations", 1)]),
     ]
-    P, y, BH, GAP = [], 60, 108, 14
+    W = 1100                                   # narrow canvas: the figure prints at 6.5 in with about 6 pt text
+    P, y = [], 56
     for title, fill, col, boxes in bands:
-        P.append(f'<rect x="20" y="{y}" width="{W - 40}" height="{BH}" rx="12" fill="{fill}" stroke="{col}" stroke-width="1.4"/>')
-        P.append(T(36, y + 16, title, 13, anchor="start", color=col, weight="bold"))
-        n = len(boxes); bw = (W - 80 - (n - 1) * 16) / n
+        n = len(boxes); cols = n if n <= 4 else 3; rows = -(-n // cols)
+        BH = 34 + rows * 64 + (rows - 1) * 8
+        P.append(f'<rect x="12" y="{y}" width="{W - 24}" height="{BH}" rx="12" fill="{fill}" stroke="{col}" stroke-width="1.6"/>')
+        P.append(T(26, y + 17, title, 15, anchor="start", color=col, weight="bold"))
+        bw = (W - 56 - (cols - 1) * 12) / cols
         for i, (h, body, new) in enumerate(boxes):
-            x = 40 + i * (bw + 16)
-            P.append(f'<rect x="{x:.1f}" y="{y + 30}" width="{bw:.1f}" height="{BH - 42}" rx="8" fill="white" stroke="{NEWC if new else "#777"}" stroke-width="{2.4 if new else 1}"/>')
-            P.append(T(x + bw / 2, y + 47, h, 12.5, weight="bold"))
-            P.append(T(x + bw / 2, y + 74, body, 11, color=INK2))
-        y += BH + GAP
-    P.append(T(W / 2, 30, "End-to-end reference architecture, final version (orange border = delivered in Part IV)", 18, weight="bold"))
-    open(f"{OUT}/Reference_Architecture_Final.svg", "w").write(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{y + 10}" font-family="Helvetica, Arial, sans-serif"><rect width="100%" height="100%" fill="white"/>' + "".join(P) + "</svg>")
-    png("Reference_Architecture_Final", 1.3)
+            r, c = divmod(i, cols)
+            x, by = 28 + c * (bw + 12), y + 30 + r * 72
+            P.append(f'<rect x="{x:.1f}" y="{by}" width="{bw:.1f}" height="64" rx="8" fill="white" stroke="{NEWC if new else "#777"}" stroke-width="{2.6 if new else 1}"/>')
+            P.append(T(x + bw / 2, by + 16, h, 15, weight="bold"))
+            P.append(T(x + bw / 2, by + 43, body, 14, color=INK2))
+        y += BH + 10
+    P.append(T(W / 2, 26, "End-to-end reference architecture, final version (orange border = delivered in Part IV)", 18, weight="bold"))
+    open(f"{OUT}/Reference_Architecture_Final.svg", "w").write(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{y + 6}" font-family="Helvetica, Arial, sans-serif"><rect width="100%" height="100%" fill="white"/>' + "".join(P) + "</svg>")
+    png("Reference_Architecture_Final", 2.2)
 
 
 # ======================================================================= 9. Azure deployment

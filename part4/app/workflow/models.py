@@ -68,7 +68,8 @@ class RatebookRate(models.Model):
 
 class WorkflowInstance(models.Model):
     """One running business process (BPMN pool instance)."""
-    PROCESSES = [("QUOTE_TO_POLICY", "Quote to policy"), ("RATE_REVISION", "Rate revision"), ("DATA_REFRESH", "Data refresh")]
+    PROCESSES = [("QUOTE_TO_POLICY", "Quote to policy"), ("RATE_REVISION", "Rate revision"), ("DATA_REFRESH", "Data refresh"),
+                 ("TEXT_MODEL", "Text model update")]
     process = models.CharField(max_length=16, choices=PROCESSES)
     business_key = models.CharField(max_length=30)       # e.g. Q-12, MODEL-3, RUN-5
     state = models.CharField(max_length=20)

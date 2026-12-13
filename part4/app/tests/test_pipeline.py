@@ -33,8 +33,10 @@ class NLPTests(TestCase):
 
     def test_part2_documents_reproduce(self):
         """The Part IV extractor gives the same tags as Part II for the four documents in the lake."""
-        for doc in Document.objects.filter(doc_type__in=["APS", "UW_NOTE"]):
-            stored = dict(DocumentCondition.objects.filter(document=doc).values_list("condition_id", "negated"))
+        part2 = Document.objects.filter(doc_type__in=["APS", "UW_NOTE"], asset__source_id="INS_APS")
+        self.assertEqual(part2.count(), 4)
+        for doc in part2:
+            stored = dict(DocumentCondition.objects.filter(document=doc, method="KEYWORD").values_list("condition_id", "negated"))
             self.assertEqual(extract(lake.path_for(doc.storage_uri).read_text()), stored, doc.storage_uri)
 
 
@@ -100,3 +102,68 @@ class PipelineTests(TestCase):
             c.execute("SELECT CHR_FOOD_ENV FROM mv_county_features WHERE CountyFIPS='01001'")
             self.assertAlmostEqual(float(c.fetchone()[0]), 7.1)
         self.assertEqual(pipeline.run(trigger="TEST", user="t").status, "NO_CHANGE")   # idempotent
+
+
+CODED = P4 / "data_release" / "aps_coded"
+
+
+def land_coded(src_day, day, only=None):
+    """Copy a coded APS delivery (statements + codes.csv) into bronze/ins_aps_coded/ingest_date=<day>."""
+    src, d = CODED / f"ingest_date={src_day}", lake.root() / "bronze" / "ins_aps_coded" / f"ingest_date={day}"
+    d.mkdir(parents=True, exist_ok=True)
+    rows = list(pd.read_csv(src / "codes.csv", dtype=str, keep_default_na=False).itertuples(index=False))
+    rows = rows[:only] if only else rows
+    for r in rows:
+        shutil.copy(src / r.file, d / f"{day}_{r.file}")
+    pd.DataFrame([(f"{day}_{r.file}", r.icd10_codes, r.code_source) for r in rows], columns=["file", "icd10_codes", "code_source"]).to_csv(d / "codes.csv", index=False)
+    return d
+
+
+class TextModelTests(TestCase):
+    """Re-training on the UNSTRUCTURED source: coded physician statements re-train the condition-from-text model."""
+
+    def tearDown(self):
+        for day in ("2026-12-13", "2026-12-14"):
+            shutil.rmtree(lake.root() / "bronze" / "ins_aps_coded" / f"ingest_date={day}", ignore_errors=True)
+
+    def test_1_seed_trains_v1_and_tags_new_statements(self):
+        from riskengine import textmodel
+        v1 = textmodel.champion()
+        self.assertEqual((v1.version, v1.status), ("1.0", "APPROVED"))
+        self.assertEqual(Document.objects.filter(metadata__feed="ins_aps_coded").count(), 1000)
+        self.assertGreaterEqual(v1.metrics["evaluation"]["frozen_test"]["macro_f1"], 0.95)
+        self.assertEqual(v1.metrics["evaluation"]["checks_failed"], [])
+        self.assertGreater(v1.metrics["evaluation"]["all_test"]["macro_f1"], v1.metrics["evaluation"]["dictionary_all_test"]["macro_f1"])
+        p = land(P4 / "tests" / "fixtures" / "aps_elena_park.txt", "upload_c14_t1_aps.txt", folder="ins_aps")
+        pipeline.run(trigger="TEST", user="t")
+        doc = Document.objects.get(storage_uri=lake.uri_for(p))
+        self.assertTrue(DocumentCondition.objects.filter(document=doc, method="NLP").exists())     # approved text model tags it
+        p.unlink()
+
+    def test_2_small_familiar_delivery_is_monitored_only(self):
+        land_coded("2026-11-18", "2026-12-14", only=10)
+        r = pipeline.run(trigger="TEST", user="t")
+        self.assertEqual(r.status, "NO_CHANGE", r.summary)
+        self.assertIn("no re-training rule met", r.summary)
+        self.assertFalse(ModelVersion.objects.filter(model_name="aps_condition_text", version="2.0").exists())
+
+    def test_3_new_delivery_retrains_and_waits_for_chief_underwriter(self):
+        from django.contrib.auth.models import User
+        from riskengine import textmodel
+        land_coded("2026-12-13", "2026-12-13")
+        r = pipeline.run(trigger="TEST", user="t")
+        self.assertEqual(r.status, "CANDIDATE", r.summary)
+        m = r.candidate
+        self.assertEqual((m.model_name, m.version, m.status), ("aps_condition_text", "2.0", "CANDIDATE"))
+        self.assertTrue(all(g["passed"] for g in m.metrics["gates"]), m.metrics["gates"])
+        self.assertEqual(len(m.metrics["trigger"]), 2)                     # volume rule and accuracy-drop rule both met
+        ev, ce = m.metrics["evaluation"], m.metrics["champion_evaluation"]
+        self.assertGreater(ev["new_delivery_test"]["macro_f1"], ce["new_delivery_test"]["macro_f1"] + 0.2)
+        self.assertTrue(WorkflowTask.objects.filter(role="UNDERWRITER", status="OPEN", instance__process="TEXT_MODEL").exists())
+        self.assertEqual(textmodel.champion().version, "1.0")              # champion stays until approval
+        self.assertEqual(pipeline.run(trigger="TEST", user="t").status, "NO_CHANGE")   # idempotent
+        rate_champion = registry.champion()
+        textmodel.approve(m, User.objects.get(username="uw.chen"), "test")
+        self.assertEqual(textmodel.champion().version, "2.0")
+        self.assertEqual(ModelVersion.objects.get(model_name="aps_condition_text", version="1.0").status, "RETIRED")
+        self.assertEqual(registry.champion().status, rate_champion.status)  # the rate model family is untouched

@@ -6,7 +6,7 @@ import os, re, json, shutil, subprocess, zipfile, html, struct, sys
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__)); P4 = os.path.dirname(os.path.dirname(HERE)); ROOT = os.path.dirname(P4)
-TEMPLATE = os.path.join(HERE, "template_part2.docx")
+TEMPLATE = os.path.join(HERE, "..", "..", "..", "part2", "Part2_Report.docx")   # the Part II report is the style template (same file, not copied)
 OUTDOCX = os.path.join(ROOT, "Final_Report.docx")
 WORK = os.path.join(HERE, "_build"); CROP = os.path.join(HERE, "_img"); os.makedirs(CROP, exist_ok=True)
 GITHUB = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("GITHUB_URL", "")
@@ -119,6 +119,8 @@ RUN = next(r for r in F["runs"] if r["status"] == "CANDIDATE"); BLK = next(r for
 Q1 = F["quotes"][0]; APPS = {a["id"]: a for a in F["apps"]}
 NT = TESTS["tests"]; NE = TESTS["e2e_screens"]
 RULE = {r["code"]: r for r in F["rules"]}
+TM1, TM2 = F["text_models"]["1.0"]["metrics"], F["text_models"]["2.0"]["metrics"]
+TRUN = next(r for r in F["runs"] if "Text model" in r["summary"])
 repo = GITHUB or "(the repository link is listed in README.md of the archive)"
 
 # ================================================================== 0. executive summary
@@ -135,19 +137,22 @@ BUL("**A data-driven module** that watches the data lake. When a new public data
     "measures drift, re-trains the model, checks accuracy and fairness gates, and sends the new county rate factors to an actuary for approval. We demonstrated it with "
     "a real release published in March 2026 by County Health Rankings, which produced model v3.0.")
 BUL("**Unstructured data in the workflow**: physician statements uploaded with an application are stored in the lake, read by a clinical text (NLP) step, and compared "
-    "with the applicant's answers. This addresses the question raised in class that applicants often do not disclose conditions.")
+    "with the applicant's answers. This addresses the question raised in class that applicants often do not disclose conditions. When a new delivery of coded "
+    "physician statements arrives, the module re-trains its condition-from-text model on its own, checks it against four gates and sends it to the Chief Underwriter "
+    f"for approval: on the December delivery the old model's accuracy (macro-F1) had fallen to {TM2['champion_evaluation']['new_delivery_test']['macro_f1']:.2f}, and the re-trained one scored "
+    f"{TM2['evaluation']['new_delivery_test']['macro_f1']:.2f} (Section 4.8).")
 BUL("**Extra credit, object-relational mapping**: the application never writes SQL for business work. The 39 Part III tables used by the application are mapped with the Django ORM "
     "(including composite primary keys), 13 new tables are created by ORM migrations, and we measured the ORM optimizations (for example a list page went from "
     f"{BEN['n_plus_one_quote_list']['naive']['statements']} SQL statements to 1).")
 BUL("**The final end-to-end reference architecture** (business, application, information/DIKW and technology views, with governance: data quality, loss and leakage "
     "prevention, data lifecycle, bias, fairness, accountability and transparency).")
-P(f"Everything was run end to end on MySQL-compatible MariaDB 10.11 and deployed live on Azure (App Service with Azure Database for MySQL, Section 9.5): {NT} automated tests pass and a browser test of {NE} steps produced the screenshots in Section 5. "
+P(f"Everything was run end to end on MySQL-compatible MariaDB 10.11 and deployed and verified on Azure (App Service with Azure Database for MySQL; the site is now stopped to save credit, and Section 9.5 holds the evidence): {NT} automated tests pass and a browser test of {NE} steps produced the screenshots in Section 5. "
   f"Software for Parts I-IV is in the GitHub repository: {repo}.")
 
 TABLE([3200, 6520], [["Project step (specification)", "Where it is met in this report"],
-      ["1. Select, design and implement business use cases for a data-driven, workflow-based application", "Section 2.1 (12 use cases), Section 5 (implemented and run)"],
+      ["1. Select, design and implement business use cases for a data-driven, workflow-based application", f"Section 2.1 ({len(UC)} use cases), Section 5 (implemented and run)"],
       ["2. Document use cases and processes (BPMN), and the application design", "Sections 2.2-2.6 (UML, two BPMN processes, state machine, business rules), Section 3"],
-      ["3. Data-driven module using the ML model; pipeline for unstructured data; seamless re-training when sources change", "Section 4 (pipeline, NLP, drift, re-training, gates, approval)"],
+      ["3. Data-driven module using the ML model; pipeline for unstructured data; seamless re-training when sources change", "Section 4: county releases re-train the pricing model (4.1-4.6); new coded physician statements, the unstructured source, re-train the condition-from-text model (4.8, Section 5.5); NLP and non-disclosure check (4.7)"],
       ["4. End-to-end workflow application using a database connectivity framework (extra credit: ORM)", "Section 5 (screenshots of every use case), Section 6 (ORM)"],
       ["5. Screenshots, end-to-end explanation, query optimization, denormalization, ORM optimizations", "Sections 5, 6.3, 7 and 8"],
       ["6. Final end-to-end reference architecture with foundational principles, framework, methods and governance", "Section 9"],
@@ -179,7 +184,7 @@ H2("1.3 The business and our competitive advantage")
 P("The product is **supplemental health insurance** in the accident and health (A&H) line: a hospital indemnity plan (HOSP-BASE) that pays a fixed amount per hospital "
   "admission, plus an optional critical-illness rider (DREAD-DISEASE) that pays a lump sum. Both plans already exist in the Part I-III product tables. It is sold "
   "through employers (worksite marketing by licensed agents) and directly on the web. Our advantage over a typical carrier is three things working together:")
-BUL("**Explainable, data-driven county pricing.** Each quote shows which county statistics moved its price and by how much (Section 4.8).")
+BUL("**Explainable, data-driven county pricing.** Each quote shows which county statistics moved its price and by how much (Section 4.9).")
 BUL("**Honest-answer underwriting.** Medical evidence on file is compared with what the applicant declares; mismatches go to an underwriter with the evidence (Section 4.7).")
 BUL("**Rates that keep up with the data, under control.** New public data are absorbed within one pipeline run, but no model prices a policy before an actuary approves it.")
 
@@ -206,16 +211,19 @@ H2("2.3 Process 1: quote to policy")
 P("Figure 2-2 is the BPMN model of the main process. Lanes show who performs each task; the markers distinguish **user tasks** (they appear in a role's work queue), "
   "**service tasks** (done by the system) and **business-rule tasks**. The process is multi-party, like the FedEx example in class: the customer or agent, the web "
   "application, the rules engine, the underwriter, policy administration and an external payment gateway.")
-ROT(os.path.join(DG, "bpmn_quote_to_policy_p4.png"))
-CAP("Figure", "2", "BPMN 2.0 quote-to-policy process as executed by the application")
 P("The key decision is the routing gateway after the application. The rules engine sends an application **straight through** (no human touch) only when nothing "
   "needs judgment: no declared conditions, no adverse records on file, and benefit amounts within the automatic limits. Otherwise it creates an underwriting task "
   "with the reasons. Timers expire quotes and binders after 30 days.")
 H2("2.4 Process 2: data refresh and rate revision")
+P("Figure 2-3 models how a new public data release becomes approved county factors.")
+P("This process is mostly automatic. The only mandatory human step on clean data is the actuary's approval, which is a governance control rather than a manual chore. "
+  "A file that breaks a blocking data-quality rule never reaches the warehouse; it creates a task for the data steward instead. The same pipeline handles the "
+  "unstructured source: a new delivery of coded physician statements follows the same detect, catalogue, measure, re-train, gate and approve path, with the Chief "
+  "Underwriter as the approver (TEXT_MODEL workflow, UC-R2, Section 4.8).")
+ROT(os.path.join(DG, "bpmn_quote_to_policy_p4.png"))
+CAP("Figure", "2", "BPMN 2.0 quote-to-policy process as executed by the application")
 ROT(os.path.join(DG, "bpmn_rate_revision_p4.png"))
 CAP("Figure", "2", "BPMN 2.0 process from a new public data release to approved county factors")
-P("This process is mostly automatic. The only mandatory human step on clean data is the actuary's approval, which is a governance control rather than a manual chore. "
-  "A file that breaks a blocking data-quality rule never reaches the warehouse; it creates a task for the data steward instead.")
 H2("2.5 Workflow states")
 P("The workflow engine (`workflow/services/engine.py`) keeps one WorkflowInstance per process run, human tasks in WorkflowTask (routed to a role's queue), and an "
   "append-only audit trail in WorkflowEvent. Every state change is checked against the allowed transitions of Figure 2-4, so an instance can never jump from "
@@ -279,7 +287,9 @@ CAP("Figure", "3", "UML sequence diagram of UC-A1 Apply and declare health")
 # ================================================================== 4. data-driven module
 H1("4. The Data-Driven Module")
 P("The specification asks for a program module that uses the machine-learning model, manages the pipeline for unstructured data, and re-trains seamlessly when the "
-  "sources change. Our module is `riskengine`. It runs from a schedule (`python manage.py run_pipeline`), from the data-steward page, or in watch mode.")
+  "sources change. Our module is `riskengine`. It runs from a schedule (`python manage.py run_pipeline`), from the data-steward page, or in watch mode. It manages "
+  "two models, each re-trained by its own source: **public county releases** (structured) re-train the county prevalence model that prices geography (Sections 4.1-4.6), "
+  "and **new coded physician statements** (unstructured) re-train the condition-from-text model that reads them (Section 4.8).")
 H2("4.1 Pipeline stages")
 TABLE([1900, 4400, 3420], [["Stage", "What it does", "Recorded in"],
       ["Detect", "Lists bronze files; a file is new if its URI is not in the catalog, or if it was catalogued but never reached silver (a run failed half-way). Blocked files are not retried.", "DataAsset (URI, SHA-256, size, schema)"],
@@ -290,12 +300,14 @@ TABLE([1900, 4400, 3420], [["Stage", "What it does", "Recorded in"],
       ["Re-train", "Refits the approved specification (14 inputs, ridge regression per condition) with 5-fold and leave-one-state-out validation and the fairness table", "joblib models in gold/models"],
       ["Gates", "Accuracy, fairness, factor bounds, no protected attributes", "ModelVersion.MetricsJSON"],
       ["Register", "New version, features, fairness, risk scores, proposed factors and explanations, in bulk", "ModelVersion, ModelFeature, ModelFairnessResult, CountyRiskScore, RateAdjustment, CountyFactorDriver"],
-      ["Route", "Opens a RATE_REVISION workflow with a task for the actuary (or a DATA_REFRESH task for the steward if blocked)", "WorkflowInstance, WorkflowTask"]], size=15)
+      ["Route", "Opens a RATE_REVISION workflow with a task for the actuary (or a DATA_REFRESH task for the steward if blocked)", "WorkflowInstance, WorkflowTask"],
+      ["Catalogue statements (unstructured)", "New physician statements: Document row with hash and PHI class, dictionary tags, tags of the approved text model; coded deliveries also store their ICD-10 codes as labels", "Document, DocumentCondition (Method KEYWORD, NLP, ICD10)"],
+      ["Text model: monitor, re-train, gate, route", "Scores the approved text model on the new labelled statements; re-trains if a rule is met; four gates; TEXT_MODEL task for the Chief Underwriter", "ModelVersion (aps_condition_text), joblib in gold/models, WorkflowTask"]], size=15)
 CAP("Table", "4", "Stages of the pipeline (riskengine/pipeline.py)")
 H2("4.2 A real new data release")
 P("To show re-training on genuinely new data we used the **County Health Rankings supplemental data release of March 25, 2026** (file "
-  "`analytic_supplement_20260325.csv`, 10.8 MB, 3,205 counties, SHA-256 ba5a8f95...aa91), downloaded from countyhealthrankings.org. It updates three of the model's "
-  "fourteen inputs: uninsured share (v085), food environment index (v133) and food insecurity (v139). We kept the 376 counties of our five states. "
+  "`analytic_supplement_20260325.csv`, 10.8 MB, 3,205 counties, SHA-256 ba5a8f95...aa91 for this original national file), downloaded from countyhealthrankings.org. It updates three of the model's "
+  "fourteen inputs: uninsured share (v085), food environment index (v133) and food insecurity (v139). We kept the 376 counties of our five states; that five-state subset is a different file with its own hash (685cd22a...79cd), which is the one landed in the lake and quoted in Section 9.5. "
   f"The pipeline loaded {F['countymeasure_2026']:,} new values for period 2026; five food-environment values that the publisher suppresses for small counties were not "
   "loaded, so those counties keep their 2025 value (rule missing_values_kept_prior_period).")
 H2("4.3 Data quality before anything is loaded")
@@ -334,7 +346,8 @@ H2("4.7 Unstructured data: NLP and the non-disclosure check")
 P("Physician statements are plain text. When one is uploaded with an application, the system saves it in the bronze zone of the lake (bronze/ins_aps), catalogs it in "
   "Document with its hash and PHI classification, links it to the customer, and extracts conditions. The extractor is the transparent Part II method: a dictionary of "
   "terms per condition, a negation window (\"denies chest pain\" is negative) and an experiencer rule (\"mother with breast cancer\" is not the applicant). Each tag keeps "
-  "its method and a confidence value, so the underwriter sees why the system flagged it.")
+  "its method and a confidence value, so the underwriter sees why the system flagged it. Since Part IV, the approved condition-from-text model (Section 4.8) also "
+  "tags every new statement (Method NLP), next to the dictionary tags (Method KEYWORD).")
 P("**Non-disclosure check.** At routing time the system compares the conditions the applicant declared with the evidence on file in the last five years (non-negated "
   "NLP tags and condition records from earlier statements). In the demo, James Warbucks declared no conditions, but his 2023 physician statement records type 2 diabetes "
   "and cardiovascular risk. The application was referred with both findings and their source documents, and the underwriter approved it with exclusions for those two "
@@ -342,17 +355,52 @@ P("**Non-disclosure check.** At routing time the system compares the conditions 
 P("**A bug the tests caught.** When we widened the dictionary for Part IV (adding terms such as \"stent\"), a regression test that re-reads the four Part II documents "
   "failed: \"consistent with obesity\" now matched \"stent\" and tagged cardiovascular disease. Terms now must start at a word boundary, and the Part IV extractor gives "
   "exactly the Part II tags again. It is a small example of why an NLP step in a regulated process needs regression tests.")
-H2("4.8 Explaining each price")
+H2("4.8 Re-training when the unstructured source changes")
+P("The specification ties re-training to changes in the source of unstructured data, so the text source re-trains a model of its own. A new physician statement "
+  "does not re-train the county pricing model, by design: that model prices geography from public county statistics, and letting an applicant's medical text move a "
+  "filed county rate would put individual health data into a rate factor, which our principles forbid (Section 9.1). Instead the module keeps a second, governed "
+  "model, the **condition-from-text model**, which reads physician statements, and re-trains it when that source changes.")
+P("**The source and its labels.** Besides statements uploaded with applications (bronze/ins_aps), the company receives a monthly coded feed from an APS and claims "
+  "vendor (bronze/ins_aps_coded): each statement arrives with the ICD-10 diagnosis codes in codes.csv. The Part III column ChronicCondition.ICD10Range maps codes to "
+  "the six conditions, and the labels are stored as DocumentCondition rows with Method ICD10, beside the dictionary tags (KEYWORD) and the model's tags (NLP). No "
+  "schema change was needed, because the Part III key (DocumentID, ConditionCode, Method) already allows several methods per document. The feed in the repository "
+  f"is **synthetic** and says so in every file (`part4/tests/fixtures/make_aps_corpus.py`): {F['text_feed']['2026-11-18']:,} statements delivered on 2026-11-18 and "
+  f"{F['text_feed']['2026-12-13']} delivered on 2026-12-13. Half of the December mentions use wording the first model never saw: newer drugs (tirzepatide, Jardiance, "
+  "Wegovy, Keytruda, Repatha, Trelegy), HbA1c, HFrEF, TAVR and BMI above 40.")
+P("**The model.** Words after a negation cue (\"denies\", \"no\", \"not\", \"ruled out\") and words in family-history sentences are marked, lab values are binned "
+  "(\"BMI 43\" becomes bmi_ge30 and bmi_ge40), and a logistic regression per condition is trained on TF-IDF of one- and two-word terms "
+  "(`riskengine/textmodel.py`). A statement is test data if the first byte of its SHA-256 hash, modulo 10, is below 2, so the split never changes between versions.")
+TABLE([2900, 1300, 5520], [["Rule (BusinessRule)", "Value", "Meaning"]] +
+      [[c, f"{RULE[c]['value']:g}", RULE[c]["desc"]] for c in ("TEXT_RETRAIN_MIN_DOCS", "TEXT_F1_DRIFT_MAX", "TEXT_F1_TOLERANCE", "TEXT_MIN_RECALL")], size=15)
+CAP("Table", "4", "Re-training triggers and gate limits of the text model, stored as business rules")
+DM = TM2["evaluation"]["dictionary_macro_f1"]; CE, EV = TM2["champion_evaluation"], TM2["evaluation"]
+TABLE([3500, 1300, 1600, 1660, 1660], [["Test set (macro-F1, six conditions)", "Statements", "Keyword dictionary", "v1.0 (champion)", "v2.0 (re-trained)"],
+      ["Frozen test set (first delivery)", str(EV["frozen_test"]["n"]), f3(DM["frozen_test"]), f3(CE["frozen_test"]["macro_f1"]), f3(EV["frozen_test"]["macro_f1"])],
+      ["Test part of the December delivery", str(EV["new_delivery_test"]["n"]), f3(DM["new_delivery_test"]), f3(CE["new_delivery_test"]["macro_f1"]), f3(EV["new_delivery_test"]["macro_f1"])],
+      ["All test statements", str(EV["all_test"]["n"]), f3(DM["all_test"]), f3(CE["all_test"]["macro_f1"]), f3(EV["all_test"]["macro_f1"])]], size=15, num_cols=(1, 2, 3, 4))
+CAP("Table", "4", "Text model before and after the December delivery, with the dictionary of Section 4.7 as a baseline")
+P(f"**What happened.** Pipeline run {TRUN['id']} detected the December delivery, catalogued its {F['text_feed']['2026-12-13']} statements and scored the champion on them: "
+  f"macro-F1 {TM2['monitoring']['macro_f1']:.3f}, against 1.000 when it was trained. Both rules were met ({F['text_feed']['2026-12-13']} new statements against a minimum of "
+  f"{RULE['TEXT_RETRAIN_MIN_DOCS']['value']:.0f}, and a drop far above {RULE['TEXT_F1_DRIFT_MAX']['value']:g}), so the run re-trained v2.0 on {TM2['train_docs']:,} statements. All four gates "
+  f"passed: no regression on the frozen test set, better than the champion on the new delivery, {len(EV.get('checks_failed', [])) == 0 and '15 of 15' or 'not all'} hand-written negation and "
+  f"family-history checks, and lowest recall per condition {min(v['recall'] for v in EV['all_test']['per_condition'].values()):.3f} (limit {RULE['TEXT_MIN_RECALL']['value']:g}). "
+  "The run created a TEXT_MODEL task for the Chief Underwriter, who approved v2.0; v1.0 was retired and the county pricing models were not touched (a test checks this). "
+  f"The whole run took {sum(x['seconds'] for x in TRUN['steps']):.1f} seconds, and the screens are in Section 5.5.")
+P("**What this shows, and what it does not.** The synthetic statements are built from phrase templates, so the absolute scores are optimistic and should not be "
+  "read as clinical accuracy. What the run demonstrates is the mechanism: a change in the unstructured source is detected, measured against the approved model, "
+  "re-trained, gated and approved without any code change. A smaller delivery in familiar wording is only monitored and does not trigger re-training (tested). "
+  "Statements uploaded with applications carry no codes, so the model tags them but they are never used for training.")
+H2("4.9 Explaining each price")
 P("For a ridge model the county factor can be split exactly into input contributions. The factor is 1 + 0.05 times the mean standardized prediction of the three "
   "priced conditions (cardiovascular, diabetes, cancer), bounded to 0.90-1.10. Because each prediction is linear in the standardized inputs, input j contributes")
 CODE("contribution_j = 0.05 x mean over priced conditions c of  w_cj x (x_j - mean_j) / sd_j / sd(prediction_c)")
 P(f"These contributions are stored for every county and model (CountyFactorDriver, {376 * 14:,} rows per model), so a quote reads its explanation with one indexed "
   f"query. For Hudson County, NJ (factor {Q1['factor']}), the largest effects are a younger population ({Q1['ex']['drivers'][0]['effect_pct']:+.2f}%) and less adult smoking "
   f"({Q1['ex']['drivers'][1]['effect_pct']:+.2f}%) than the 376-county average. The quote also states what is **not** used: health history, sex, race, ethnicity and income of the person.")
-H2("4.9 Minimal human intervention")
+H2("4.10 Minimal human intervention")
 ROT(os.path.join(DG, "sequence_pipeline_retrain.png"))
 CAP("Figure", "4", "UML sequence diagram of one pipeline run, from schedule to actuary approval")
-P("In production the command runs nightly from an Azure WebJob or a Data Factory activity (Section 9.4; demonstrated live in Section 9.5). A run with no new files ends in milliseconds with status "
+P("In production the command runs nightly from an Azure WebJob or a Data Factory activity (Section 9.4; demonstrated on Azure in Section 9.5). A run with no new files ends in milliseconds with status "
   "NO_CHANGE; the run that processed the March 2026 release took about 1.5 seconds in total.")
 
 # ================================================================== 5. end to end
@@ -397,7 +445,14 @@ SHOT("actuary_review_v3", 0, 1420)
 CAP("Figure", "5", "Actuary review of v3.0: metrics against v2.0, gates, factor distribution, premium effect by county income quartile")
 SHOT("quote_priced_v3")
 CAP("Figure", "5", "A quote for April 2027 coverage is priced with the newly approved v3.0 factor")
-H2("5.5 How the application talks to the database")
+H2("5.5 Chief Underwriter: new physician statements re-train the text model")
+P("The December delivery of coded statements is landed in bronze/ins_aps_coded and the steward runs the pipeline. With no county data in the delivery, only the "
+  "text model is re-trained; the run explains why, and the candidate goes to the underwriting queue (UC-R2).")
+SHOT("pipeline_text_model_retrained", 0, 1260, width=6.2)
+CAP("Figure", "5", "Pipeline run on the coded delivery: catalogue, monitoring of the champion, re-training of the text model")
+SHOT("text_model_review_v2", 0, 1660, width=6.2)
+CAP("Figure", "5", "Chief Underwriter review of the re-trained text model: trigger, accuracy against the champion and the dictionary, gates, recall by condition")
+H2("5.6 How the application talks to the database")
 P("The application connects through the Django ORM and the PyMySQL driver (Section 6). Three database features of Part III do real work in Part IV:")
 BUL("**Triggers.** trg_health_consent refuses a health record without consent, trg_contract_lob and trg_base_benefit_plan check every issued contract. The services "
     "also check these rules first, so users see a clear message; the triggers are the last line of defence, and tests prove they fire.")
@@ -509,7 +564,7 @@ P("We organized the architecture with the four TOGAF views from class. The **bus
 H2("9.3 Data architecture")
 P("The lecture stressed separating internal business data from external risk data. Figure 9-2 shows that the two meet at one controlled point: the approved county "
   "factor. Public, county-level data never carry personal information; personal and health data stay in the internal side with consent control.")
-ROT(os.path.join(DG, "data_architecture_p4.png"))
+IMG(os.path.join(DG, "data_architecture_p4.png"), 6.5)
 CAP("Figure", "9", "Data architecture: external risk data and internal business data")
 H2("9.4 Technology architecture and deployment")
 IMG(os.path.join(DG, "Azure_Deployment_P4.png"), 6.4)
@@ -519,10 +574,11 @@ P("The application was developed and tested on MariaDB 10.11 (MySQL-compatible) 
   "creates the App Service plan and web app (Linux, Python 3.12) in the same resource group, gives the app a managed identity that reads the database password and "
   "the Django secret from Key Vault (no secret is stored in code or app settings), opens the database to Azure services, and deploys the code; App Service builds "
   "the Python environment, and the start-up script runs the migrations and reference data and keeps the lake under /home so it survives restarts.")
-H2("9.5 Live deployment on Azure: evidence")
-P("Live URL during the run: **https://insedm-app-veh5gs.azurewebsites.net** (Sweden Central, Azure for Students). We repeated the data story of Section 5.4 on Azure, against "
+H2("9.5 Deployment on Azure: evidence")
+P("Address during the run: https://insedm-app-veh5gs.azurewebsites.net (Sweden Central, Azure for Students). **The web app and the database have since been stopped "
+  "to save student credit, so the address does not answer now; the screenshots below are the evidence.** We repeated the data story of Section 5.4 on Azure, against "
   "Azure Database for MySQL: the actuary approved v2.0, a broken file was blocked, the real March 2026 release was landed in the lake on the App Service file share "
-  "(same SHA-256 as locally, 685cd22a...79cd) and the pipeline re-trained v3.0 in about 15 seconds, with exactly the same metrics as the local run (R\u00b2 0.780, MAE 1.035, "
+  "(the five-state subset file, same SHA-256 as locally, 685cd22a...79cd; Section 4.2 quotes the hash of the original national file) and the pipeline re-trained v3.0 in about 15 seconds, with exactly the same metrics as the local run (R\u00b2 0.780, MAE 1.035, "
   "income gap 0.1767). The actuary then approved v3.0.")
 AZ = os.path.join(P4, "evidence", "azure")
 IMG(os.path.join(AZ, "az09_cloudshell_resources.png"), 5.6)
@@ -537,12 +593,13 @@ IMG(os.path.join(AZ, "az08_v3_approved.png"), 5.2)
 CAP("Figure", "9", "On Azure: v3.0 approved; v2.0 and v1.0 retired, both kept in the registry")
 P("**Two deployment issues we met and fixed.** The upload command timed out while App Service was still installing pandas and scikit-learn (a gateway timeout on the "
   "client, not a failed build), and the site tried to start before the build had finished. The script now deploys asynchronously and polls the build status before it "
-  "waits for the site. After the run the web app and the database are stopped to save credit; `az webapp start` and `az mysql flexible-server start` bring them back.")
+  "waits for the site. After the run the web app and the database are stopped to save credit; `az webapp start` and `az mysql flexible-server start` bring them back. The text-model re-training of Section 4.8 was added after this Azure run. "
+  "It is verified locally by the tests and the browser run; `deploy_p4.sh` deploys it unchanged, because the coded feed travels in data_release.")
 H2("9.6 Governance")
 TABLE([2100, 7620], [["Area", "What the system does"],
       ["Data quality", "Seven rules per release, blocking vs warning; results kept per asset (DataQualityResult); blocked files create a steward task; suppressed values keep the prior period"],
       ["Data loss and leakage prevention", "Health data stored only with consent (database trigger); PHI documents stay in the private lake, classified PHI and hashed; payments tokenized, no card or account numbers; role-based pages; secrets in Key Vault, none in code; atomic transactions prevent partial records"],
-      ["Data lifecycle", "Bronze files are immutable and catalogued; restatements are archived to the partitioned CountyMeasureHistory before an update; quotes and binders expire by timer; model versions move CANDIDATE, APPROVED, RETIRED and rates PROPOSED, APPROVED, SUPERSEDED or WITHDRAWN, never deleted"],
+      ["Data lifecycle", "Bronze files are immutable and catalogued; restatements are archived to the partitioned CountyMeasureHistory before an update; quotes and binders expire by timer; model versions (county prevalence and text model) move CANDIDATE, APPROVED, RETIRED and rates PROPOSED, APPROVED, SUPERSEDED or WITHDRAWN, never deleted"],
       ["Lineage and metadata", "AssetLineage from bronze to silver to gold to model; source labels verified (the PLACES label correction found in Part IV)"],
       ["Bias and fairness", "No protected attribute is a model input or a rating factor of the person; each model is checked for calibration across county income quartiles and rurality, and a gate blocks a model whose gap exceeds the limit; the premium effect by income quartile is shown to the actuary"],
       ["Accountability", "Every human decision (underwriting, approval, rejection) requires a named user and a note; WorkflowEvent keeps an append-only audit trail of every transition"],
@@ -553,6 +610,8 @@ CAP("Table", "9", "Governance controls implemented")
 H1("10. Limitations and Next Steps")
 BUL("**Synthetic internal data.** Customers, physician statements and the ratebook are labelled synthetic; county statistics are real. Premium levels are illustrative.")
 BUL("**ZIP coverage.** Only the case-study ZIP codes of the HUD crosswalk are loaded; a full deployment loads the whole crosswalk (API token required).")
+BUL("**Text model on synthetic data.** The condition-from-text model is trained on synthetic, template-built statements, so its scores are optimistic. With real "
+    "statements the same pipeline applies; underwriter corrections could also become labels (Method MANUAL), so that uploaded statements feed re-training too.")
 BUL("**NLP depth.** A dictionary with negation and experiencer rules is transparent and testable but misses paraphrases; a clinical model (for example a fine-tuned "
     "transformer) would raise recall, at the cost of explainability that underwriters and regulators expect.")
 BUL("**County-level model.** County prevalence prices geography, not the individual; individual risk is handled by underwriting rules and exclusions, as in the product design.")
@@ -569,16 +628,17 @@ TABLE([3300, 6420], [["Path", "Content"],
       ["part4/app/", "Django project: core (ORM of Part III), workflow (UI, engine, services), riskengine (data-driven module), tests"],
       ["part4/docs/", "diagrams4.py and all Part IV diagrams; report builder"],
       ["part4/evidence/", "Screenshots, ORM benchmark, facts used in the report, test results"],
-      ["part4/lake/, part4/data_release/", "Lake used by the application; the March 2026 CHR release to land during the demo"],
-      ["part4/tests/", "Browser end-to-end test, ORM benchmark, fixtures (broken file, physician statement)"],
+      ["part4/lake/, part4/data_release/", "Lake used by the application; the March 2026 CHR release and the synthetic coded APS feed (two deliveries) to land during the demo"],
+      ["part4/tests/", "Browser end-to-end test, ORM benchmark, fixtures (broken file, physician statement, generator of the coded APS feed)"],
       ["part4/azure4/", "deploy_p4.sh (Azure App Service + WebJob)"],
       ["part4/reset_demo.sh", "Rebuilds the database from the Part III scripts and applies Part IV"]], size=15)
 CAP("Table", "11", "Archive and repository contents")
 CODE("""# requirements: Python 3.11+, MySQL 8.0 or MariaDB 10.11 (root via socket), pip install -r part4/app/requirements.txt
 bash part4/reset_demo.sh                       # Part III schema + seed, Part IV migrations + reference data
 cd part4/app && python3 manage.py runserver    # http://127.0.0.1:8000  (demo users on the sign-in page, password Demo!2026)
-python3 manage.py test tests                   # 34 tests on a fresh copy of the schema
-cp ../data_release/*.csv ../lake/bronze/chr_supp/ingest_date=2026-12-12/ && python3 manage.py run_pipeline""")
+python3 manage.py test tests                   # 37 tests on a fresh copy of the schema
+cp ../data_release/*.csv ../lake/bronze/chr_supp/ingest_date=2026-12-12/ && python3 manage.py run_pipeline
+cp -r ../data_release/aps_coded/ingest_date=2026-12-13 ../lake/bronze/ins_aps_coded/ && python3 manage.py run_pipeline   # text model""")
 
 H1("12. References")
 for r in ["Elmasri, R. and Navathe, S. Fundamentals of Database Systems, 7th ed. Pearson (transactions, database programming, object-relational mapping concepts).",
@@ -615,10 +675,10 @@ def build(toc_pages):
     TABLE([2600, 7120], [["Deliverable", "Result"],
            ["Workflow application", f"Django web app, 5 roles, {len(UC)} use cases, 2 BPMN processes executed by a workflow engine with audit trail"],
            ["Data-driven module", "Pipeline with 7 data-quality rules, drift, re-training, gates and approval; re-trained on the real CHR March 2026 release (model v3.0)"],
-           ["Unstructured data", "Physician statements in the lake, NLP with negation, non-disclosure check in underwriting"],
+           ["Unstructured data", "Physician statements in the lake, NLP with negation, non-disclosure check; new coded statements re-train a text model"],
            ["ORM (extra credit)", f"39 Part III tables mapped (composite keys), 13 new tables by migration; N+1 list {BEN['n_plus_one_quote_list']['naive']['statements']} to 1 statement"],
            ["Verification", f"{NT} automated tests and a {NE}-step browser run, all passing"],
-           ["Architecture and cloud", "Final reference architecture (TOGAF, DIKW, governance); deployed live on Azure App Service + Azure MySQL"]])
+           ["Architecture and cloud", "Final reference architecture (TOGAF, DIKW, governance); deployed and verified on Azure App Service + Azure MySQL (evidence in Section 9.5)"]])
     deliver = "".join(B); B = saved
     toc = ['<w:p><w:pPr><w:pageBreakBefore/><w:spacing w:before="0" w:after="120"/></w:pPr><w:r><w:rPr><w:b/><w:bCs/><w:color w:val="57068C"/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr><w:t xml:space="preserve">Contents</w:t></w:r></w:p>']
     for lvl, t in HEADINGS:

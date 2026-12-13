@@ -20,6 +20,7 @@ from riskengine import lake, sources, training, registry
 from riskengine.features import snapshot, psi
 from riskengine.models import PipelineRun, DriftResult
 from riskengine.nlp import extract, confidence, METHOD
+from riskengine import textmodel
 from workflow.models import BusinessRule
 from workflow.services import engine
 
@@ -80,11 +81,18 @@ def detect():
         if not spec:
             continue
         uri = lake.uri_for(path)
-        if spec["kind"] == "documents":
+        if spec["kind"] == "coded_documents" and path.suffix != ".txt":
+            continue                                   # codes.csv travels with the statements; read when they are catalogued
+        if spec["kind"] in ("documents", "coded_documents"):
             if uri not in docs:
                 new.append((folder, ingest, path))
         elif uri not in assets or (assets[uri].asset_id not in processed and assets[uri].asset_id not in blocked):
             new.append((folder, ingest, path))
+    if len(new) > 10:                                   # a large delivery is summarised per folder
+        groups = {}
+        for f, i, p in new:
+            groups.setdefault(f"{f}/ingest_date={i}", []).append(p.name)
+        return new, [f"{k}: {len(v)} files ({v[0]} ... {v[-1]})" for k, v in groups.items()]
     return new, [f"{f}/ingest_date={i}/{p.name}" for f, i, p in new] or "no new files in the bronze zone"
 
 
@@ -229,6 +237,7 @@ def ingest_document(path, customer, actor, doc_type="APS", doc_date=None, link_r
                                   metadata={"ingested_by": actor, "chars": len(text)})
     DocumentCondition.objects.bulk_create([DocumentCondition(document=doc, condition_id=c, method=METHOD, negated=neg, confidence=Decimal(str(confidence(neg))))
                                            for c, neg in sorted(extract(text).items())])
+    textmodel.tag(doc, text)                           # the approved condition-from-text model adds Method NLP tags
     if customer:
         CustomerDocument.objects.get_or_create(customer=customer, document=doc, defaults={"link_role": link_role})
     return doc
@@ -242,11 +251,22 @@ def run(trigger="MANUAL", user="scheduler", force_retrain=False):
         r.rec.new_assets = [f"{f}/ingest_date={i}/{p.name}" for f, i, p in new]
         docs = [x for x in new if sources.SPECS[x[0]]["kind"] == "documents"]
         data = [x for x in new if sources.SPECS[x[0]]["kind"] == "county_measures"]
+        coded = [x for x in new if sources.SPECS[x[0]]["kind"] == "coded_documents"]
         for folder in sorted({f for f, _, _ in docs}):
             for ingest in sorted({i for f, i, _ in docs if f == folder}):
                 r.step(f"nlp_documents_{folder}", ingest_documents, folder, ingest, [p for f, i, p in docs if f == folder and i == ingest], user)
+        text = None
+        if coded:                                       # unstructured source changed: catalogue labels, then re-train the text model if a rule is met
+            for ingest in sorted({i for _, i, _ in coded}):
+                r.step(f"catalog_coded_statements_{ingest}", textmodel.ingest_coded, ingest, [p for _, i, p in coded if i == ingest], user)
+            text = r.step("text_model_monitor_and_retrain", textmodel.check_and_retrain, user)
+            if text[1] is not None:
+                r.rec.candidate = text[1]
         if not data and not force_retrain:
-            return r.finish("NO_CHANGE", f"{len(docs)} new documents processed; no new county data, model unchanged.")
+            if text and text[0] in ("CANDIDATE", "REJECTED", "APPROVED"):
+                return r.finish(text[0], f"Text model: {text[2]}. No new county data; rate model unchanged.")
+            return r.finish("NO_CHANGE", f"{len(docs) + len(coded)} new documents processed" + (f"; text model: {text[2]}" if text else "")
+                            + "; no new county data, rate model unchanged.")
         silver = []
         for folder, ingest, path in data:
             spec = sources.SPECS[folder]
@@ -279,7 +299,7 @@ def run(trigger="MANUAL", user="scheduler", force_retrain=False):
                                 note=f"v{version} re-trained on new data ({', '.join(changed)} changed). Gates passed.")
                 return inst, f"RATE_REVISION workflow {inst.id}; task queued for ACTUARY"
             r.step("route_for_approval", route)
-            return r.finish("CANDIDATE", f"v{version} re-trained after {', '.join(changed)} changed; all gates passed; waiting for actuary approval.")
+            return r.finish("CANDIDATE", (f"Text model: {text[2]}. " if text else "") + f"v{version} re-trained after {', '.join(changed)} changed; all gates passed; waiting for actuary approval.")
         return r.finish("REJECTED", f"v{version} failed a gate: {[x['gate'] for x in g if not x['passed']]}; champion v{champ.version} stays in force.")
     except Blocked as e:
         inst = engine.start("DATA_REFRESH", f"RUN-{r.rec.id}", "BLOCKED", user, reason=str(e))

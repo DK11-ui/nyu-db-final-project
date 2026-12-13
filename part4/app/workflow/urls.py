@@ -9,6 +9,7 @@ urlpatterns = [
     path("quote/<int:quote_id>/apply/", v.apply, name="apply"),
     path("underwriting/", v.uw_queue, name="uw_queue"),
     path("underwriting/<int:app_id>/", v.uw_review, name="uw_review"),
+    path("underwriting/text-model/<int:model_id>/", v.text_model, name="text_model"),
     path("binder/<str:number>/", v.binder, name="binder"),
     path("policy/<str:number>/", v.policy_detail, name="policy_detail"),
     path("actuary/", v.actuary, name="actuary"),

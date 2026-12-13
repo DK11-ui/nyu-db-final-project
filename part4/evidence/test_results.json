@@ -1,6 +1,6 @@
 {
- "tests": 34,
- "e2e_screens": 28,
+ "tests": 37,
+ "e2e_screens": 32,
  "suites": [
   {
    "suite": "Pricing",
@@ -20,7 +20,7 @@
   {
    "suite": "Actuarial approval",
    "n": 2,
-   "what": "Supersede, withdraw, retire on approval; no retroactive effective date"
+   "what": "Supersede, withdraw, retire on approval (rate models only; the text model is untouched); no retroactive effective date"
   },
   {
    "suite": "NLP",
@@ -36,6 +36,11 @@
    "suite": "Pipeline",
    "n": 3,
    "what": "No change; bad file blocked, routed to the steward and not retried; real release re-trains v3.0 (gates, 376 proposals, explanations, actuary task), summary table takes the latest period, second run is idempotent"
+  },
+  {
+   "suite": "Text model (unstructured re-training)",
+   "n": 3,
+   "what": "First coded delivery trains and approves v1.0, which tags new statements; a small familiar delivery is only monitored; the December delivery re-trains v2.0 (both trigger rules, all gates, Chief Underwriter task, champion kept until approval, rate models untouched)"
   },
   {
    "suite": "ORM query counts",

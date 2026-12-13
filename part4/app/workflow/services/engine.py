@@ -23,8 +23,10 @@ TRANSITIONS = {
         "APPROVED": {"IN_FORCE"},
     },
     "DATA_REFRESH": {"BLOCKED": {"RESOLVED"}},
+    "TEXT_MODEL": {"PROPOSED": {"APPROVED", "REJECTED"}},
 }
 FINAL = {"ISSUED", "EXPIRED", "DECLINED", "WITHDRAWN", "REJECTED", "IN_FORCE", "RESOLVED"}
+FINAL_BY_PROCESS = {"TEXT_MODEL": {"APPROVED"}}
 
 
 class WorkflowError(Exception):
@@ -43,7 +45,7 @@ def move(inst, to_state, actor, event=None, **detail):
         raise WorkflowError(f"{inst.process} {inst.business_key}: {inst.state} -> {to_state} is not an allowed transition")
     WorkflowEvent.objects.create(instance=inst, actor=actor, event=event or to_state, from_state=inst.state, to_state=to_state, detail=detail)
     inst.state = to_state
-    if to_state in FINAL:
+    if to_state in FINAL or to_state in FINAL_BY_PROCESS.get(inst.process, ()):
         inst.ended_at = datetime.now()
     inst.save(update_fields=["state", "ended_at"])
     return inst

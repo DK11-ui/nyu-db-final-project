@@ -126,6 +126,19 @@ with sync_playwright() as p:
     page.click("button:has-text('Show my price')"); expect(page.locator("text=Model v3.0")).to_be_visible(); shot(page, "quote_priced_v3")
     logout(page)
 
+    # --- unstructured source changes: a new coded APS delivery re-trains the condition-from-text model
+    src = P4 / "data_release" / "aps_coded" / "ingest_date=2026-12-13"
+    dst = P4 / "lake" / "bronze" / "ins_aps_coded" / "ingest_date=2026-12-13"
+    shutil.copytree(src, dst, dirs_exist_ok=True)
+    login(page, "steward.lee"); page.click("button:has-text('Run pipeline')"); expect(page.locator("h1")).to_contain_text("CANDIDATE")
+    expect(page.locator("text=text_model_monitor_and_retrain")).to_be_visible(); shot(page, "pipeline_text_model_retrained")
+    logout(page)
+    login(page, "uw.chen"); shot(page, "uw_queue_text_model")
+    page.click("a.btn:has-text('Review') >> nth=-1"); expect(page.locator("h1")).to_contain_text("v2.0"); shot(page, "text_model_review_v2")
+    page.fill("input[name=note]", "New GLP-1/SGLT2, heart-failure and oncology wording now recognised; no regression on the frozen test set.")
+    page.click("button[value=approve]"); expect(page.locator(".msg")).to_contain_text("approved"); shot(page, "text_model_approved_v2")
+    logout(page)
+
     login(page, "admin"); page.goto(f"{BASE}/admin/workflow/workflowinstance/"); shot(page, "admin_workflows", full=False)
     br.close()
 print("e2e OK:", n, "screenshots in", OUT)

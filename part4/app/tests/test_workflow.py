@@ -163,7 +163,8 @@ class ActuarialTests(Base):
     def test_approval_supersedes_and_withdraws(self):
         self.assertEqual(RateAdjustment.objects.filter(model__version="1.0", status="SUPERSEDED").count(), 8)
         self.assertEqual(RateAdjustment.objects.filter(model__version="1.0", status="WITHDRAWN").count(), 368)
-        self.assertEqual(ModelVersion.objects.get(version="1.0").status, "RETIRED")
+        self.assertEqual(ModelVersion.objects.get(model_name="county_chronic_risk_index", version="1.0").status, "RETIRED")
+        self.assertEqual(ModelVersion.objects.get(model_name="aps_condition_text", version="1.0").status, "APPROVED")   # other model family untouched
 
     def test_no_retroactive_effective_date(self):
         m = ModelVersion.objects.get(version="2.0")

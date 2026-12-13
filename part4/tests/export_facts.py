@@ -10,7 +10,12 @@ from riskengine.models import PipelineRun, DriftResult
 from workflow.models import QuoteRequest, PolicyApplication, WorkflowEvent, WorkflowInstance, BusinessRule, RatebookRate
 
 f = {}
-f["models"] = {m.version: dict(status=m.status, metrics=m.metrics) for m in ModelVersion.objects.all()}
+f["models"] = {m.version: dict(status=m.status, metrics=m.metrics) for m in ModelVersion.objects.exclude(model_name="aps_condition_text")}
+f["text_models"] = {m.version: dict(status=m.status, metrics=m.metrics, model_id=m.model_id) for m in ModelVersion.objects.filter(model_name="aps_condition_text")}
+from core.models import Document, DocumentCondition
+f["text_feed"] = {str(d): Document.objects.filter(metadata__feed="ins_aps_coded", document_date=d).count()
+                  for d in Document.objects.filter(metadata__feed="ins_aps_coded").values_list("document_date", flat=True).distinct()}
+f["nlp_tags"] = DocumentCondition.objects.filter(method="NLP").count()
 f["runs"] = [dict(id=r.id, trigger=r.trigger, status=r.status, summary=r.summary, steps=r.steps) for r in PipelineRun.objects.order_by("id")]
 f["drift"] = [dict(measure=d.measure_id, base=float(d.baseline_mean), cur=float(d.current_mean), changed=d.changed_counties, psi=float(d.psi), status=d.status)
               for d in DriftResult.objects.filter(run__status="CANDIDATE").order_by("-psi")]

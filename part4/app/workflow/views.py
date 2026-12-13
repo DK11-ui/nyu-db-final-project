@@ -13,7 +13,7 @@ from core.models import (Quote, ModelVersion, RateAdjustment, ModelFairnessResul
                          Document, DocumentCondition, CustomerDocument, CustomerCondition, DataAsset, DataQualityResult, DataSource,
                          AssetLineage, ChronicCondition, ModelFeature, GeoCounty)
 from riskengine.models import PipelineRun, DriftResult, CountyFactorDriver
-from riskengine import pipeline
+from riskengine import pipeline, textmodel
 from workflow import charts
 from workflow.forms import QuoteForm, ApplicationForm, DecisionForm, SignForm, PayForm, ApproveForm
 from workflow.models import (QuoteRequest, PolicyApplication, Binder, WorkflowTask, WorkflowInstance, WorkflowEvent, BusinessRule, PaymentTransaction)
@@ -164,13 +164,40 @@ def apply(request, quote_id):
 # ---------------------------------------------------------------- UC-U1 underwriting
 @role_required("UNDERWRITER")
 def uw_queue(request):
-    open_tasks = (WorkflowTask.objects.filter(role="UNDERWRITER", status="OPEN").select_related("instance__quote_request__quote__application__customer",
+    model_tasks = WorkflowTask.objects.filter(role="UNDERWRITER", status="OPEN", instance__process="TEXT_MODEL").select_related("instance")
+    open_tasks = (WorkflowTask.objects.filter(role="UNDERWRITER", status="OPEN", instance__process="QUOTE_TO_POLICY").select_related("instance__quote_request__quote__application__customer",
                                                                                                   "instance__quote_request__quote__county")
                   .order_by("created_at"))
     done = (PolicyApplication.objects.exclude(decision_by__in=["", "rules-engine"]).select_related("customer", "quote").order_by("-decision_at")[:10])
     stp = PolicyApplication.objects.filter(uw_route="STP").count()
     total = PolicyApplication.objects.count()
-    return render(request, "workflow/uw_queue.html", {"tasks": open_tasks, "done": done, "stp": stp, "total": total})
+    return render(request, "workflow/uw_queue.html", {"tasks": open_tasks, "done": done, "stp": stp, "total": total,
+                                                      "model_tasks": model_tasks, "text_models": ModelVersion.objects.filter(model_name=textmodel.MODEL_NAME).order_by("-model_id")})
+
+
+# ---------------------------------------------------------------- UC-R3 Chief Underwriter review of the re-trained text model
+@role_required("UNDERWRITER")
+def text_model(request, model_id):
+    m = get_object_or_404(ModelVersion, pk=model_id, model_name=textmodel.MODEL_NAME)
+    if request.method == "POST" and m.status == "CANDIDATE":
+        note = request.POST.get("note", "").strip()
+        if request.POST.get("action") == "approve":
+            old = textmodel.approve(m, request.user, note)
+            messages.success(request, f"{m} approved; {', '.join(str(o) for o in old) or 'no earlier version'} retired. New statements are now tagged by v{m.version}.")
+        else:
+            textmodel.reject(m, request.user, note)
+            messages.info(request, f"{m} rejected; the approved version stays in force.")
+        return redirect("text_model", model_id=m.model_id)
+    met = m.metrics or {}
+    ev, cev = met.get("evaluation", {}), met.get("champion_evaluation") or {}
+    sets = [("Frozen test set (first delivery)", "frozen_test"), ("New delivery test set", "new_delivery_test"), ("All test statements", "all_test")]
+    rows = [(label, ev.get(k, {}).get("macro_f1"), cev.get(k, {}).get("macro_f1"), ev.get(k, {}).get("n")) for label, k in sets if k in ev]
+    per = [(c, v, (cev.get("all_test", {}).get("per_condition", {}) or {}).get(c, {}), ev.get("dictionary_all_test", {}).get("per_condition", {}).get(c, {}))
+           for c, v in ev.get("all_test", {}).get("per_condition", {}).items()]
+    inst = WorkflowInstance.objects.filter(process="TEXT_MODEL", business_key=f"MODEL-{m.model_id}").first()
+    return render(request, "workflow/text_model.html", {"m": m, "met": met, "rows": rows, "per": per, "gates": met.get("gates", []),
+                                                        "dict_f1": ev.get("dictionary_all_test", {}).get("macro_f1"),
+                                                        "events": inst.events.all() if inst else [], "run": PipelineRun.objects.filter(candidate=m).first()})
 
 
 @role_required("UNDERWRITER")
@@ -244,7 +271,7 @@ def policy_detail(request, number):
 # ---------------------------------------------------------------- UC-R1 actuarial review of re-trained models
 @role_required("ACTUARY")
 def actuary(request):
-    models = (ModelVersion.objects.annotate(proposed=Count("rate_adjustments", filter=Q(rate_adjustments__status="PROPOSED")),
+    models = (ModelVersion.objects.exclude(model_name=textmodel.MODEL_NAME).annotate(proposed=Count("rate_adjustments", filter=Q(rate_adjustments__status="PROPOSED")),
                                             approved=Count("rate_adjustments", filter=Q(rate_adjustments__status="APPROVED")))
               .select_related("training_asset").order_by("-model_id"))
     tasks = WorkflowTask.objects.filter(role="ACTUARY", status="OPEN").select_related("instance").order_by("created_at")
