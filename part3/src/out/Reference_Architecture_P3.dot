@@ -1,0 +1,21 @@
+digraph R { graph [rankdir=TB, fontname="Helvetica", fontsize=19, labelloc=t, label="End-to-End Reference Architecture - Part III (orange border = added in Part III)", nodesep=0.25, ranksep=0.35, pad=0.25, newrank=true];
+node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, color="#666666", fillcolor="#FFFFFF", margin="0.12,0.06"];
+edge [color="#555555", arrowsize=0.7, fontname="Helvetica", fontsize=9];
+subgraph cluster_b { label="1. BUSINESS - IHI Triple Aim: better care, healthier population, lower per-capita cost"; style="rounded,filled"; fillcolor="#FFF6BF"; color="#A88B00"; fontsize=13;
+  {rank=same; b1 [label="Quote, apply,\nunderwrite, issue"]; b2 [label="Rate revisions\n(geographic factors)", color="#B26A00", penwidth=2.2]; b3 [label="New product:\nwellness rider", color="#B26A00", penwidth=2.2]; b4 [label="Care management\n(excess-risk counties)", color="#B26A00", penwidth=2.2]; b5 [label="Sales, commissions\n& production credit"];} }
+subgraph cluster_a { label="2. APPLICATION"; style="rounded,filled"; fillcolor="#E3F2FD"; color="#1565C0"; fontsize=13;
+  {rank=same; a1 [label="Quote & policy app\n(UC1-UC7, BPMN)", color="#B26A00", penwidth=2.2]; a2 [label="Pricing API\nreads mv_current_rate", color="#B26A00", penwidth=2.2]; a3 [label="Policy admin / billing\nnormalized contract tables"]; a4 [label="Underwriter workbench\n(documents + NLP tags)"]; a5 [label="Actuarial review\n(UC8, fairness audit)", color="#B26A00", penwidth=2.2];} }
+subgraph cluster_k { label="3. PYRAMID OF KNOWLEDGE (DIKW)"; style="rounded,filled"; fillcolor="#F3E5F5"; color="#7B1FA2"; fontsize=13;
+  {rank=same; k1 [label="DATA\nbronze: raw files", fillcolor="#F8F0FB"];
+  k2 [label="INFORMATION\nsilver + Parquet zone,\nnormalized ODS", fillcolor="#F1E4F8"];
+  k3 [label="KNOWLEDGE\nmodel v2.0 predictions,\nresiduals, drivers", fillcolor="#E9D5F3", color="#B26A00", penwidth=2.2];
+  k4 [label="WISDOM\napproved factors, wellness\nand care decisions", fillcolor="#DDBFEE"];} }
+subgraph cluster_i { label="4. INFRASTRUCTURE - Microsoft Azure"; style="rounded,filled"; fillcolor="#E8F5E9"; color="#2E7D32"; fontsize=13;
+  {rank=same; i3 [label="Data Factory\n+ Event Hubs (stream)", color="#B26A00", penwidth=2.2]; i1 [label="ADLS Gen2\nCSV + partitioned Parquet", color="#B26A00", penwidth=2.2]; i4 [label="Synapse serverless SQL\n(query lake in place)", color="#B26A00", penwidth=2.2]; i5 [label="Azure ML\n(train, registry, jobs)", color="#B26A00", penwidth=2.2]; i2 [label="Azure Database for MySQL\nphysical design: indexes,\npartitions, summary tables, events", color="#B26A00", penwidth=2.2]; i6 [label="App Service +\nPower BI"];} }
+subgraph cluster_g { label="5. GOVERNANCE - cross-cutting"; style="rounded,filled"; fillcolor="#FFEBEE"; color="#C62828"; fontsize=13;
+  {rank=same; g1 [label="Catalog & lineage\nDataAsset, AssetLineage, Purview"]; g2 [label="Data quality rules\n(per zone, per model output)"]; g3 [label="Security & privacy\nEntra ID, Key Vault, consent triggers"]; g4 [label="Model risk & fairness\nModelFeature, ModelFairnessResult,\nCANDIDATE -> APPROVED", color="#B26A00", penwidth=2.2];} }
+b1 -> a1; b2 -> a5 [dir=back, color="#7B1FA2", label="approved factors"]; b4 -> k3 [dir=back, style=dashed, color="#7B1FA2", label="residuals"]; a1 -> a2; a2 -> a3; a4 -> a3; a5 -> a2;
+k1 -> k2 -> k3 -> k4 [weight=20];
+i3 -> i1 -> i4 -> i5 -> i2 -> i6;
+i2 -> g3 [style=invis]; b3 -> a4 [style=invis]; a1 -> k1 [style=invis]; k4 -> i6 [style=invis];
+}

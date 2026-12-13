@@ -1,0 +1,4255 @@
+{
+ "E": {
+  "Company": {
+   "area": "ACC",
+   "kind": "Strong",
+   "desc": "An underwriting company of the group (Columbus-based or New York-based). Part of the logical key of Account.",
+   "attrs": [
+    [
+     "CompanyCode",
+     "CHAR(3)",
+     false,
+     "PK",
+     "COL = Columbus company, NYC = New York company."
+    ],
+    [
+     "CompanyName",
+     "VARCHAR(60)",
+     false,
+     "",
+     "Legal name."
+    ],
+    [
+     "LegacyCompanyNo",
+     "VARCHAR(10)",
+     true,
+     "",
+     "Company number in legacy systems."
+    ]
+   ],
+   "src": "Company"
+  },
+  "Account": {
+   "area": "ACC",
+   "kind": "Strong",
+   "desc": "An employer group (payroll account) that offers the company's products to its employees. Consolidated from GroupMaster Columbus, GroupMaster New York and Flex.",
+   "attrs": [
+    [
+     "AccountID",
+     "INTEGER",
+     false,
+     "PK",
+     "Surrogate key (amendment A1); the blueprint's logical key is kept as the alternate key."
+    ],
+    [
+     "CompanyCode",
+     "CHAR(3)",
+     false,
+     "FK",
+     "Company the group belongs to - part of the logical key."
+    ],
+    [
+     "AccountName",
+     "VARCHAR(60)",
+     false,
+     "AK",
+     "Account name (part of the logical key)."
+    ],
+    [
+     "AccountName2",
+     "VARCHAR(60)",
+     true,
+     "",
+     "Second name line."
+    ],
+    [
+     "LocationAddress1",
+     "VARCHAR(60)",
+     false,
+     "AK",
+     "Location street (part of the logical key)."
+    ],
+    [
+     "LocationAddress2",
+     "VARCHAR(60)",
+     true,
+     "",
+     "Suite / unit."
+    ],
+    [
+     "LocationCity",
+     "VARCHAR(40)",
+     false,
+     "AK",
+     "City (part of the logical key)."
+    ],
+    [
+     "LocationState",
+     "CHAR(2)",
+     false,
+     "AK",
+     "State (part of the logical key)."
+    ],
+    [
+     "LocationZip",
+     "VARCHAR(10)",
+     false,
+     "AK",
+     "ZIP (part of the logical key)."
+    ],
+    [
+     "TaxIDNumber",
+     "VARCHAR(12)",
+     true,
+     "",
+     "Employer FEIN."
+    ],
+    [
+     "GroupNumber",
+     "VARCHAR(12)",
+     true,
+     "",
+     "Group number."
+    ],
+    [
+     "NumberOfEmployees",
+     "INTEGER",
+     true,
+     "",
+     "Head count."
+    ],
+    [
+     "ActivityStatus",
+     "VARCHAR(10)",
+     false,
+     "",
+     "ACTIVE, INACTIVE, PROSPECT."
+    ],
+    [
+     "AccountEstablishedDate",
+     "DATE",
+     true,
+     "",
+     "Date the group was established."
+    ],
+    [
+     "PlanYearStartDate",
+     "DATE",
+     true,
+     "",
+     "Plan year start."
+    ],
+    [
+     "DataConfidenceLevel",
+     "VARCHAR(6)",
+     true,
+     "",
+     "HIGH / MEDIUM / LOW - set by the ETL survivorship tree."
+    ]
+   ],
+   "src": "Account-h"
+  },
+  "AccountRelation": {
+   "area": "ACC",
+   "kind": "Associative",
+   "desc": "Recursive Account n..n Account relationship (member-of a GroupMaster master, Flex master, fellow participant).",
+   "attrs": [
+    [
+     "AccountID",
+     "INTEGER",
+     false,
+     "PFK",
+     "Member / child account."
+    ],
+    [
+     "RelatedAccountID",
+     "INTEGER",
+     false,
+     "PFK",
+     "Master / related account."
+    ],
+    [
+     "RelationshipType",
+     "VARCHAR(12)",
+     false,
+     "PK",
+     "GM_MASTER, FLEX_MASTER, PARTICIPANT."
+    ],
+    [
+     "StartDate",
+     "DATE",
+     false,
+     "PK",
+     "Relationship start (RelationTypeDate)."
+    ],
+    [
+     "EndDate",
+     "DATE",
+     true,
+     "",
+     "Relationship end."
+    ]
+   ],
+   "src": "AccountRelation"
+  },
+  "AccountAlias": {
+   "area": "ACC",
+   "kind": "Weak",
+   "desc": "Original legacy account record, in its original state, kept after consolidation for manual review in the APB system.",
+   "attrs": [
+    [
+     "AliasSource",
+     "VARCHAR(8)",
+     false,
+     "PK",
+     "GM_COL, GM_NY, FLEX."
+    ],
+    [
+     "AliasID",
+     "VARCHAR(12)",
+     false,
+     "PK",
+     "Record key in the source system."
+    ],
+    [
+     "AccountID",
+     "INTEGER",
+     false,
+     "FK",
+     "Consolidated account."
+    ],
+    [
+     "AliasName",
+     "VARCHAR(60)",
+     false,
+     "",
+     "Name as in source."
+    ],
+    [
+     "AliasAddress1",
+     "VARCHAR(60)",
+     true,
+     "",
+     "Address as in source."
+    ],
+    [
+     "AliasCity",
+     "VARCHAR(40)",
+     true,
+     "",
+     "City as in source."
+    ],
+    [
+     "AliasState",
+     "CHAR(2)",
+     true,
+     "",
+     "State as in source."
+    ],
+    [
+     "AliasZip",
+     "VARCHAR(10)",
+     true,
+     "",
+     "ZIP as in source."
+    ],
+    [
+     "MatchRule",
+     "VARCHAR(12)",
+     false,
+     "",
+     "Survival-tree rule applied: TAXID, NAME_ADDR, DUPLICATE."
+    ],
+    [
+     "ReviewStatus",
+     "VARCHAR(10)",
+     false,
+     "",
+     "PENDING, CONFIRMED, REJECTED (APB review)."
+    ]
+   ],
+   "src": "AccountLegacyAlias"
+  },
+  "BillingAccount": {
+   "area": "ACC",
+   "kind": "Strong",
+   "desc": "A bill-to name and address (PO box, payroll office or third-party administrator) that receives invoices.",
+   "attrs": [
+    [
+     "BillingAccountID",
+     "INTEGER",
+     false,
+     "PK",
+     "Surrogate key (A1)."
+    ],
+    [
+     "BAcctName",
+     "VARCHAR(60)",
+     false,
+     "AK",
+     "Bill-to name."
+    ],
+    [
+     "BillingAddress1",
+     "VARCHAR(60)",
+     false,
+     "AK",
+     "Bill-to address / PO box."
+    ],
+    [
+     "BillingCity",
+     "VARCHAR(40)",
+     false,
+     "",
+     "City."
+    ],
+    [
+     "BillingState",
+     "CHAR(2)",
+     false,
+     "",
+     "State."
+    ],
+    [
+     "BillingZip",
+     "VARCHAR(10)",
+     false,
+     "AK",
+     "ZIP."
+    ],
+    [
+     "BillingFrequency",
+     "VARCHAR(10)",
+     false,
+     "",
+     "MONTHLY, SEMIMONTHLY, WEEKLY."
+    ],
+    [
+     "OnlineBillingFlag",
+     "BOOLEAN",
+     false,
+     "",
+     "Invoices delivered online."
+    ]
+   ],
+   "src": "BillingAccount-h"
+  },
+  "Account_BillingAccount": {
+   "area": "ACC",
+   "kind": "Associative",
+   "desc": "Resolves Account n..n BillingAccount: which address is billed for which line of business and employee class.",
+   "attrs": [
+    [
+     "AccountID",
+     "INTEGER",
+     false,
+     "PFK",
+     "Account."
+    ],
+    [
+     "BillingAccountID",
+     "INTEGER",
+     false,
+     "PFK",
+     "Bill-to."
+    ],
+    [
+     "LineOfBusiness",
+     "VARCHAR(4)",
+     false,
+     "PK",
+     "FSA, LIFE, AH (amendment A3)."
+    ],
+    [
+     "EmployeeClass",
+     "VARCHAR(8)",
+     false,
+     "PK",
+     "ALL, SALARIED, HOURLY (amendment A3)."
+    ],
+    [
+     "StartDate",
+     "DATE",
+     false,
+     "",
+     "Effective from."
+    ],
+    [
+     "EndDate",
+     "DATE",
+     true,
+     "",
+     "Effective to."
+    ]
+   ],
+   "src": "Account_BillingAccount"
+  },
+  "AccountAdmin": {
+   "area": "ACC",
+   "kind": "Strong",
+   "desc": "A benefits administrator (employee of a group or third party) who services one or more accounts.",
+   "attrs": [
+    [
+     "AdminID",
+     "INTEGER",
+     false,
+     "PK",
+     "Surrogate key (A1)."
+    ],
+    [
+     "AdminLastName",
+     "VARCHAR(40)",
+     false,
+     "",
+     "Last name."
+    ],
+    [
+     "AdminFirstName",
+     "VARCHAR(40)",
+     false,
+     "",
+     "First name."
+    ],
+    [
+     "Phone",
+     "VARCHAR(20)",
+     true,
+     "",
+     "Phone."
+    ],
+    [
+     "EMailAddress",
+     "VARCHAR(80)",
+     true,
+     "",
+     "E-mail."
+    ],
+    [
+     "Specialty",
+     "VARCHAR(10)",
+     true,
+     "",
+     "FSA, LIFE, AH, GENERAL."
+    ]
+   ],
+   "src": "AcctAdmin"
+  },
+  "Acct_AcctAdmin": {
+   "area": "ACC",
+   "kind": "Associative",
+   "desc": "Resolves Account n..n AccountAdmin with the administrator's role on that account.",
+   "attrs": [
+    [
+     "AccountID",
+     "INTEGER",
+     false,
+     "PFK",
+     "Account."
+    ],
+    [
+     "AdminID",
+     "INTEGER",
+     false,
+     "PFK",
+     "Administrator."
+    ],
+    [
+     "AdminRole",
+     "VARCHAR(6)",
+     false,
+     "PK",
+     "FSA, LIFE, AH, ALL."
+    ],
+    [
+     "StartDate",
+     "DATE",
+     false,
+     "",
+     "Start."
+    ],
+    [
+     "EndDate",
+     "DATE",
+     true,
+     "",
+     "End."
+    ]
+   ],
+   "src": "Acct_AcctAdmin / AdminRole"
+  },
+  "Account_Member": {
+   "area": "ACC",
+   "kind": "Associative",
+   "desc": "Resolves Customer n..n Account: employment of a customer at a group, with history (13-month retention after EndDate).",
+   "attrs": [
+    [
+     "AccountID",
+     "INTEGER",
+     false,
+     "PFK",
+     "Employer account."
+    ],
+    [
+     "CustomerID",
+     "INTEGER",
+     false,
+     "PFK",
+     "Employee (customer)."
+    ],
+    [
+     "StartDate",
+     "DATE",
+     false,
+     "PK",
+     "Employment start."
+    ],
+    [
+     "EndDate",
+     "DATE",
+     true,
+     "",
+     "Employment end."
+    ],
+    [
+     "EmploymentType",
+     "VARCHAR(10)",
+     false,
+     "",
+     "PRIMARY or SECONDARY (moonlighting)."
+    ],
+    [
+     "EmployeeClass",
+     "VARCHAR(8)",
+     false,
+     "",
+     "SALARIED or HOURLY."
+    ]
+   ],
+   "src": "Account_Member"
+  },
+  "Customer": {
+   "area": "CUS",
+   "kind": "Strong",
+   "desc": "Any party that owns, pays for, is covered by or benefits from a contract: a person, a trust or an organization.",
+   "attrs": [
+    [
+     "CustomerID",
+     "INTEGER",
+     false,
+     "PK",
+     "Surrogate key (A1); replaces Last/First/MI/Suffix/DOB."
+    ],
+    [
+     "PartyType",
+     "VARCHAR(6)",
+     false,
+     "",
+     "PERSON, TRUST, ORG (amendment A2)."
+    ],
+    [
+     "CustLastName",
+     "VARCHAR(40)",
+     true,
+     "",
+     "Persons."
+    ],
+    [
+     "CustFirstName",
+     "VARCHAR(40)",
+     true,
+     "",
+     "Persons."
+    ],
+    [
+     "CustMiddleInitial",
+     "CHAR(1)",
+     true,
+     "",
+     "Persons."
+    ],
+    [
+     "CustSuffix",
+     "VARCHAR(4)",
+     true,
+     "",
+     "Jr., Sr., III."
+    ],
+    [
+     "CustDOB",
+     "DATE",
+     true,
+     "",
+     "Persons; NULL for trusts/organizations."
+    ],
+    [
+     "PartyName",
+     "VARCHAR(80)",
+     true,
+     "",
+     "Trusts / organizations."
+    ],
+    [
+     "Gender",
+     "CHAR(1)",
+     true,
+     "",
+     "Persons."
+    ],
+    [
+     "SSN_TIN_Token",
+     "VARCHAR(40)",
+     true,
+     "AK",
+     "Tokenized SSN or TIN (never stored in clear)."
+    ],
+    [
+     "SSNType",
+     "VARCHAR(3)",
+     true,
+     "",
+     "SSN or TIN."
+    ],
+    [
+     "CusteMailAddress",
+     "VARCHAR(80)",
+     true,
+     "",
+     "E-mail."
+    ],
+    [
+     "PreferredLanguage",
+     "VARCHAR(10)",
+     true,
+     "",
+     "EN, ES ..."
+    ],
+    [
+     "CustomerLegacyID",
+     "VARCHAR(20)",
+     true,
+     "",
+     "Key in the legacy system."
+    ],
+    [
+     "ResidenceZip",
+     "CHAR(5)",
+     true,
+     "FK",
+     "Residence ZIP (5-digit); county is derived through ZipCounty, not stored."
+    ]
+   ],
+   "src": "Customer"
+  },
+  "CustomerRelation": {
+   "area": "CUS",
+   "kind": "Associative",
+   "desc": "Recursive Customer n..n Customer relationship.",
+   "attrs": [
+    [
+     "CustomerID",
+     "INTEGER",
+     false,
+     "PFK",
+     "From party."
+    ],
+    [
+     "RelatedCustomerID",
+     "INTEGER",
+     false,
+     "PFK",
+     "To party."
+    ],
+    [
+     "RelationToCustomer",
+     "VARCHAR(10)",
+     false,
+     "PK",
+     "SPOUSE, PARENT_OF, GRANTOR_OF (trust)."
+    ],
+    [
+     "StartDate",
+     "DATE",
+     false,
+     "",
+     "Start."
+    ],
+    [
+     "EndDate",
+     "DATE",
+     true,
+     "",
+     "End."
+    ]
+   ],
+   "src": "CustomerRelation"
+  },
+  "CommissionBeneficiary": {
+   "area": "CUS",
+   "kind": "Associative",
+   "desc": "NEW (amendment A4). Resolves Customer n..n Associate: customers who inherit an associate's commissions.",
+   "attrs": [
+    [
+     "AssociateID",
+     "INTEGER",
+     false,
+     "PFK",
+     "Associate whose commissions are bequeathed."
+    ],
+    [
+     "CustomerID",
+     "INTEGER",
+     false,
+     "PFK",
+     "Heir (a customer)."
+    ],
+    [
+     "StartDate",
+     "DATE",
+     false,
+     "PK",
+     "Effective date (date of death / probate)."
+    ],
+    [
+     "SharePct",
+     "DECIMAL(5,2)",
+     false,
+     "",
+     "Share of commissions; per associate and date totals 100."
+    ],
+    [
+     "Reason",
+     "VARCHAR(10)",
+     false,
+     "",
+     "BEQUEST, ASSIGNMENT."
+    ]
+   ],
+   "src": "(none - added)"
+  },
+  "Associate": {
+   "area": "ASC",
+   "kind": "Strong",
+   "desc": "A sales associate (agent), coordinator or broker who sells and services business.",
+   "attrs": [
+    [
+     "AssociateID",
+     "INTEGER",
+     false,
+     "PK",
+     "Surrogate key (A1); replaces Last/First/MI/Suffix/DOB."
+    ],
+    [
+     "AssocLastName",
+     "VARCHAR(40)",
+     false,
+     "",
+     "Last name."
+    ],
+    [
+     "AssocFirstName",
+     "VARCHAR(40)",
+     false,
+     "",
+     "First name."
+    ],
+    [
+     "AssocDOB",
+     "DATE",
+     true,
+     "",
+     "Date of birth."
+    ],
+    [
+     "NationalInsuranceID",
+     "VARCHAR(12)",
+     true,
+     "AK",
+     "National Producer Number."
+    ],
+    [
+     "AssocStatus",
+     "VARCHAR(10)",
+     false,
+     "",
+     "ACTIVE, TERMINATED, DECEASED."
+    ],
+    [
+     "StatusDate",
+     "DATE",
+     true,
+     "",
+     "Date of last status change."
+    ],
+    [
+     "TenureDate",
+     "DATE",
+     true,
+     "",
+     "Start of tenure."
+    ]
+   ],
+   "src": "Associate-h"
+  },
+  "AssocRelation": {
+   "area": "ASC",
+   "kind": "Associative",
+   "desc": "Recursive Associate n..n Associate (broker, recruiter).",
+   "attrs": [
+    [
+     "AssociateID",
+     "INTEGER",
+     false,
+     "PFK",
+     "Associate."
+    ],
+    [
+     "RelatedAssociateID",
+     "INTEGER",
+     false,
+     "PFK",
+     "Related associate."
+    ],
+    [
+     "RelationType",
+     "VARCHAR(12)",
+     false,
+     "PK",
+     "RECRUITED_BY, BROKER_FOR."
+    ],
+    [
+     "RelationTypeDate",
+     "DATE",
+     false,
+     "",
+     "Start."
+    ],
+    [
+     "RelationTypeStopDate",
+     "DATE",
+     true,
+     "",
+     "End."
+    ]
+   ],
+   "src": "AssocRelation"
+  },
+  "WritingNumber": {
+   "area": "ASC",
+   "kind": "Strong",
+   "desc": "Authority to write business for a company, granted through an insurance license from a US state DOI.",
+   "attrs": [
+    [
+     "CompanyCode",
+     "CHAR(3)",
+     false,
+     "PFK",
+     "Company."
+    ],
+    [
+     "WritingNumber",
+     "VARCHAR(10)",
+     false,
+     "PK",
+     "Writing number."
+    ],
+    [
+     "AssociateID",
+     "INTEGER",
+     false,
+     "FK",
+     "Associate who holds it."
+    ],
+    [
+     "LicenseState",
+     "CHAR(2)",
+     false,
+     "FK",
+     "State license under which the writing number was granted."
+    ],
+    [
+     "IssueDate",
+     "DATE",
+     false,
+     "",
+     "Issued."
+    ]
+   ],
+   "src": "WritingNumber / License"
+  },
+  "ManagerContract": {
+   "area": "ASC",
+   "kind": "Weak",
+   "desc": "A SitCode: a contract under a writing number that places the associate in an upline chain. SitCode 0 is the formal reporting chain; other SitCodes are side deals.",
+   "attrs": [
+    [
+     "CompanyCode",
+     "CHAR(3)",
+     false,
+     "PFK",
+     "Company."
+    ],
+    [
+     "WritingNumber",
+     "VARCHAR(10)",
+     false,
+     "PFK",
+     "Writing number."
+    ],
+    [
+     "SitCode",
+     "VARCHAR(2)",
+     false,
+     "PK",
+     "0 = formal chain; A, B ... = side deals."
+    ],
+    [
+     "Level",
+     "VARCHAR(3)",
+     false,
+     "",
+     "AS (associate), DSC, RSC, SSC, TD."
+    ],
+    [
+     "ParentCompanyCode",
+     "CHAR(3)",
+     true,
+     "FK",
+     "Upline SitCode (recursive)."
+    ],
+    [
+     "ParentWritingNumber",
+     "VARCHAR(10)",
+     true,
+     "FK",
+     "Upline SitCode (recursive)."
+    ],
+    [
+     "ParentSitCode",
+     "VARCHAR(2)",
+     true,
+     "FK",
+     "Upline SitCode (recursive)."
+    ],
+    [
+     "HierUnitID",
+     "INTEGER",
+     false,
+     "FK",
+     "Geographic unit the contract belongs to."
+    ],
+    [
+     "IssueDate",
+     "DATE",
+     false,
+     "",
+     "Issued."
+    ],
+    [
+     "CommissionCode",
+     "VARCHAR(6)",
+     true,
+     "",
+     "Commission schedule."
+    ]
+   ],
+   "src": "ManagerContract"
+  },
+  "SalesHierarchy": {
+   "area": "ASC",
+   "kind": "Strong",
+   "desc": "Geographic sales hierarchy Territory > State Operation > Division > Region > District, as one recursive entity (amendment A7).",
+   "attrs": [
+    [
+     "HierUnitID",
+     "INTEGER",
+     false,
+     "PK",
+     "Surrogate key."
+    ],
+    [
+     "UnitLevel",
+     "VARCHAR(10)",
+     false,
+     "",
+     "TERRITORY, STATEOP, DIVISION, REGION, DISTRICT."
+    ],
+    [
+     "UnitName",
+     "VARCHAR(40)",
+     false,
+     "",
+     "e.g. Southeast, Georgia, North GA, Atlanta Metro."
+    ],
+    [
+     "ParentUnitID",
+     "INTEGER",
+     true,
+     "FK",
+     "Parent unit (NULL for territories)."
+    ],
+    [
+     "StateCode",
+     "CHAR(2)",
+     true,
+     "",
+     "Only on STATEOP rows; descendants inherit it through v_sales_hierarchy (recursive CTE)."
+    ],
+    [
+     "CoordinatorID",
+     "INTEGER",
+     true,
+     "FK",
+     "Associate who coordinates the unit (DSC, RSC, SSC, TD)."
+    ],
+    [
+     "StartDate",
+     "DATE",
+     false,
+     "",
+     "Effective from."
+    ],
+    [
+     "EndDate",
+     "DATE",
+     true,
+     "",
+     "Effective to."
+    ]
+   ],
+   "src": "Territory / StateOperation / StateOperationDivision / Region / District"
+  },
+  "Account_Associate": {
+   "area": "ASC",
+   "kind": "Associative",
+   "desc": "Resolves Account n..n ManagerContract: which associate (via which SitCode) services an account, in which role.",
+   "attrs": [
+    [
+     "AccountID",
+     "INTEGER",
+     false,
+     "PFK",
+     "Account."
+    ],
+    [
+     "CompanyCode",
+     "CHAR(3)",
+     false,
+     "PFK",
+     "SitCode company."
+    ],
+    [
+     "WritingNumber",
+     "VARCHAR(10)",
+     false,
+     "PFK",
+     "SitCode writing number."
+    ],
+    [
+     "SitCode",
+     "VARCHAR(2)",
+     false,
+     "PFK",
+     "SitCode."
+    ],
+    [
+     "AssociateRole",
+     "VARCHAR(10)",
+     false,
+     "PK",
+     "ORIG_SERV, SERVICING, ASSISTING, BROKER."
+    ],
+    [
+     "StartDate",
+     "DATE",
+     false,
+     "",
+     "Start."
+    ],
+    [
+     "EndDate",
+     "DATE",
+     true,
+     "",
+     "End."
+    ],
+    [
+     "LastServiceDate",
+     "DATE",
+     true,
+     "",
+     "Last service call."
+    ]
+   ],
+   "src": "Account_Associate / AssociateRole"
+  },
+  "ProductionCredit": {
+   "area": "ASC",
+   "kind": "Associative",
+   "desc": "Production credit for contests: premium credited to the writing associate's geographical hierarchy unit.",
+   "attrs": [
+    [
+     "ContractNumber",
+     "VARCHAR(12)",
+     false,
+     "PFK",
+     "Premium's contract."
+    ],
+    [
+     "BenefitSeq",
+     "INTEGER",
+     false,
+     "PFK",
+     "Premium's benefit."
+    ],
+    [
+     "PremiumCode",
+     "VARCHAR(4)",
+     false,
+     "PFK",
+     "Premium."
+    ],
+    [
+     "AssociateID",
+     "INTEGER",
+     false,
+     "PFK",
+     "Associate credited."
+    ],
+    [
+     "HierUnitID",
+     "INTEGER",
+     false,
+     "FK",
+     "District (home geography) credited at time of sale."
+    ],
+    [
+     "ProductionCreditSplitPercentage",
+     "DECIMAL(5,2)",
+     false,
+     "",
+     "Split; per premium totals 100."
+    ]
+   ],
+   "src": "CoordPosition_ProductionAsset"
+  },
+  "ProductPlan": {
+   "area": "RTB",
+   "kind": "Strong",
+   "desc": "Ratebook entry: a plan (base policy or rider) within a series and line of business.",
+   "attrs": [
+    [
+     "LineOfBusiness",
+     "VARCHAR(4)",
+     false,
+     "PK",
+     "LIFE, AH, FSA."
+    ],
+    [
+     "SeriesName",
+     "VARCHAR(20)",
+     false,
+     "PK",
+     "Product series."
+    ],
+    [
+     "PlanName",
+     "VARCHAR(30)",
+     false,
+     "PK",
+     "Plan or rider name."
+    ],
+    [
+     "PlanKind",
+     "VARCHAR(5)",
+     false,
+     "",
+     "BASE or RIDER."
+    ],
+    [
+     "Description",
+     "VARCHAR(80)",
+     true,
+     "",
+     "Description."
+    ],
+    [
+     "RatebookLocationCode",
+     "VARCHAR(6)",
+     true,
+     "",
+     "Rate table."
+    ]
+   ],
+   "src": "ProductPlan-h / ProductRider-h / Product-h"
+  },
+  "Contract": {
+   "area": "CON",
+   "kind": "Strong",
+   "desc": "An insurance policy or Flex agreement.",
+   "attrs": [
+    [
+     "ContractNumber",
+     "VARCHAR(12)",
+     false,
+     "PK",
+     "Policy number."
+    ],
+    [
+     "LineOfBusiness",
+     "VARCHAR(4)",
+     false,
+     "FK",
+     "Base plan."
+    ],
+    [
+     "SeriesName",
+     "VARCHAR(20)",
+     false,
+     "FK",
+     "Base plan."
+    ],
+    [
+     "PlanName",
+     "VARCHAR(30)",
+     false,
+     "FK",
+     "Base plan."
+    ],
+    [
+     "AccountID",
+     "INTEGER",
+     true,
+     "FK",
+     "Payroll account (NULL for direct-billed policies)."
+    ],
+    [
+     "AppSignDate",
+     "DATE",
+     false,
+     "",
+     "Application signed."
+    ],
+    [
+     "IssueDate",
+     "DATE",
+     false,
+     "",
+     "Issued."
+    ],
+    [
+     "ActivityStatus",
+     "VARCHAR(10)",
+     false,
+     "",
+     "INFORCE, LAPSED, TERMINATED."
+    ],
+    [
+     "BillingMethod",
+     "VARCHAR(10)",
+     false,
+     "",
+     "PAYROLL, DIRECT, BANKDRAFT."
+    ],
+    [
+     "PaymentToken",
+     "VARCHAR(40)",
+     true,
+     "",
+     "Gateway token for card/bank draft (A6: replaces CreditCardNo, BankingAccountNumber)."
+    ]
+   ],
+   "src": "Contract-h / FLEXAgreement"
+  },
+  "ContractBenefit": {
+   "area": "CON",
+   "kind": "Weak",
+   "desc": "A benefit on a contract (the base plan or a rider), each added at a point in time by the associate who sold it.",
+   "attrs": [
+    [
+     "ContractNumber",
+     "VARCHAR(12)",
+     false,
+     "PFK",
+     "Contract."
+    ],
+    [
+     "BenefitSeq",
+     "INTEGER",
+     false,
+     "PK",
+     "Sequence within contract (A5)."
+    ],
+    [
+     "LineOfBusiness",
+     "VARCHAR(4)",
+     false,
+     "FK",
+     "Plan or rider."
+    ],
+    [
+     "SeriesName",
+     "VARCHAR(20)",
+     false,
+     "FK",
+     "Plan or rider."
+    ],
+    [
+     "PlanName",
+     "VARCHAR(30)",
+     false,
+     "FK",
+     "Plan or rider."
+    ],
+    [
+     "WritingCompanyCode",
+     "CHAR(3)",
+     false,
+     "FK",
+     "SitCode that sold the benefit (A5)."
+    ],
+    [
+     "WritingNumber",
+     "VARCHAR(10)",
+     false,
+     "FK",
+     "SitCode that sold the benefit (A5)."
+    ],
+    [
+     "WritingSitCode",
+     "VARCHAR(2)",
+     false,
+     "FK",
+     "SitCode that sold the benefit (A5)."
+    ],
+    [
+     "AddedDate",
+     "DATE",
+     false,
+     "",
+     "Date the benefit was added."
+    ],
+    [
+     "BenefitStatus",
+     "VARCHAR(10)",
+     false,
+     "",
+     "ACTIVE, TERMINATED."
+    ]
+   ],
+   "src": "ContractBenefit / AHBenefit / LifeBenefit"
+  },
+  "ContractPremium": {
+   "area": "CON",
+   "kind": "Weak",
+   "desc": "A premium charged for a benefit; one benefit can carry several premiums.",
+   "attrs": [
+    [
+     "ContractNumber",
+     "VARCHAR(12)",
+     false,
+     "PFK",
+     "Contract."
+    ],
+    [
+     "BenefitSeq",
+     "INTEGER",
+     false,
+     "PFK",
+     "Benefit."
+    ],
+    [
+     "PremiumCode",
+     "VARCHAR(4)",
+     false,
+     "PK",
+     "Premium code."
+    ],
+    [
+     "ModalPremium",
+     "DECIMAL(12,2)",
+     false,
+     "",
+     "Premium per billing mode."
+    ],
+    [
+     "BillingMode",
+     "VARCHAR(8)",
+     false,
+     "",
+     "MONTHLY, WEEKLY."
+    ],
+    [
+     "StartDate",
+     "DATE",
+     false,
+     "",
+     "Effective."
+    ],
+    [
+     "EndDate",
+     "DATE",
+     true,
+     "",
+     "End."
+    ]
+   ],
+   "src": "ContractPremium / AHPremium / LifePremium"
+  },
+  "ContractingPartyInRole": {
+   "area": "CON",
+   "kind": "Associative",
+   "desc": "Resolves Customer n..n Contract with the party's role on the contract.",
+   "attrs": [
+    [
+     "ContractNumber",
+     "VARCHAR(12)",
+     false,
+     "PFK",
+     "Contract."
+    ],
+    [
+     "CustomerID",
+     "INTEGER",
+     false,
+     "PFK",
+     "Party."
+    ],
+    [
+     "ContractingRole",
+     "VARCHAR(8)",
+     false,
+     "PK",
+     "OWNER, PAYER, INSURED."
+    ],
+    [
+     "StartDate",
+     "DATE",
+     false,
+     "",
+     "Start."
+    ],
+    [
+     "EndDate",
+     "DATE",
+     true,
+     "",
+     "End."
+    ]
+   ],
+   "src": "ContractingPartyInRole / ContractingPartyRole"
+  },
+  "BenefitForBenefitingParty": {
+   "area": "CON",
+   "kind": "Associative",
+   "desc": "Resolves Customer n..n ContractBenefit: who is covered by (or is beneficiary of) each benefit.",
+   "attrs": [
+    [
+     "ContractNumber",
+     "VARCHAR(12)",
+     false,
+     "PFK",
+     "Contract."
+    ],
+    [
+     "BenefitSeq",
+     "INTEGER",
+     false,
+     "PFK",
+     "Benefit."
+    ],
+    [
+     "CustomerID",
+     "INTEGER",
+     false,
+     "PFK",
+     "Party."
+    ],
+    [
+     "PartyRole",
+     "VARCHAR(11)",
+     false,
+     "PK",
+     "COVERED or BENEFICIARY."
+    ],
+    [
+     "StartDate",
+     "DATE",
+     false,
+     "",
+     "Start."
+    ]
+   ],
+   "src": "BenefitForBenefitingParty"
+  },
+  "Premium_MgmtContract": {
+   "area": "CON",
+   "kind": "Associative",
+   "desc": "Commission accounting: links each premium to the writing SitCode. Upline overrides follow the SitCode chain.",
+   "attrs": [
+    [
+     "ContractNumber",
+     "VARCHAR(12)",
+     false,
+     "PFK",
+     "Premium's contract."
+    ],
+    [
+     "BenefitSeq",
+     "INTEGER",
+     false,
+     "PFK",
+     "Premium's benefit."
+    ],
+    [
+     "PremiumCode",
+     "VARCHAR(4)",
+     false,
+     "PFK",
+     "Premium."
+    ],
+    [
+     "CompanyCode",
+     "CHAR(3)",
+     false,
+     "PFK",
+     "Writing SitCode."
+    ],
+    [
+     "WritingNumber",
+     "VARCHAR(10)",
+     false,
+     "PFK",
+     "Writing SitCode."
+    ],
+    [
+     "SitCode",
+     "VARCHAR(2)",
+     false,
+     "PFK",
+     "Writing SitCode."
+    ],
+    [
+     "CommissionRate",
+     "DECIMAL(5,2)",
+     false,
+     "",
+     "Rate for the writing associate."
+    ],
+    [
+     "CommissionSplitPct",
+     "DECIMAL(5,2)",
+     false,
+     "",
+     "Split when premiums are shared; per premium totals 100."
+    ]
+   ],
+   "src": "Premium_MgmtContract"
+  },
+  "License": {
+   "area": "ASC",
+   "kind": "Weak",
+   "desc": "A state insurance license held by an associate (split out of WritingNumber to remove a transitive dependency).",
+   "attrs": [
+    [
+     "AssociateID",
+     "INTEGER",
+     false,
+     "PFK",
+     "Licensed associate."
+    ],
+    [
+     "LicenseState",
+     "CHAR(2)",
+     false,
+     "PK",
+     "State DOI that issued the license."
+    ],
+    [
+     "LicenseNumber",
+     "VARCHAR(20)",
+     false,
+     "AK",
+     "State license number."
+    ],
+    [
+     "LicenseIssueDate",
+     "DATE",
+     false,
+     "",
+     "License issued."
+    ],
+    [
+     "ExpirationDate",
+     "DATE",
+     true,
+     "",
+     "License expires."
+    ]
+   ],
+   "src": "License (blueprint) - restored by 3NF decomposition"
+  },
+  "GeoCounty": {
+   "area": "GEO",
+   "kind": "Strong",
+   "desc": "US county (FIPS) - the join key between internal data and public health datasets.",
+   "attrs": [
+    [
+     "CountyFIPS",
+     "CHAR(5)",
+     false,
+     "PK",
+     "5-digit state+county FIPS code."
+    ],
+    [
+     "StateCode",
+     "CHAR(2)",
+     false,
+     "",
+     "USPS state code."
+    ],
+    [
+     "CountyName",
+     "VARCHAR(60)",
+     false,
+     "",
+     "County name."
+    ],
+    [
+     "Population",
+     "INTEGER",
+     true,
+     "",
+     "Total population (CDC PLACES)."
+    ]
+   ],
+   "src": "(new in Part II)"
+  },
+  "GeoZip": {
+   "area": "GEO",
+   "kind": "Strong",
+   "desc": "5-digit ZIP code reference.",
+   "attrs": [
+    [
+     "Zip",
+     "CHAR(5)",
+     false,
+     "PK",
+     "ZIP code."
+    ],
+    [
+     "PrimaryCity",
+     "VARCHAR(40)",
+     false,
+     "",
+     "USPS preferred city."
+    ],
+    [
+     "StateCode",
+     "CHAR(2)",
+     false,
+     "",
+     "State."
+    ]
+   ],
+   "src": "(new in Part II)"
+  },
+  "ZipCounty": {
+   "area": "GEO",
+   "kind": "Associative",
+   "desc": "M:N ZIP-to-county crosswalk with the share of residential addresses (HUD USPS crosswalk).",
+   "attrs": [
+    [
+     "Zip",
+     "CHAR(5)",
+     false,
+     "PFK",
+     "ZIP."
+    ],
+    [
+     "CountyFIPS",
+     "CHAR(5)",
+     false,
+     "PFK",
+     "County."
+    ],
+    [
+     "ResidentialRatio",
+     "DECIMAL(6,4)",
+     false,
+     "",
+     "Share of the ZIP's residential addresses in the county (sums to 1 per ZIP)."
+    ]
+   ],
+   "src": "(new in Part II)"
+  },
+  "ChronicCondition": {
+   "area": "HLT",
+   "kind": "Strong",
+   "desc": "Chronic disease the insurer forecasts (the spec diagram's 'typical chronic diseases').",
+   "attrs": [
+    [
+     "ConditionCode",
+     "VARCHAR(14)",
+     false,
+     "PK",
+     "CARDIOVASCULAR, DIABETES, CANCER, HYPERLIPIDEMIA, OBESITY, CHRONIC_RESP."
+    ],
+    [
+     "ConditionName",
+     "VARCHAR(60)",
+     false,
+     "",
+     "Display name."
+    ],
+    [
+     "ICD10Range",
+     "VARCHAR(20)",
+     true,
+     "",
+     "Indicative ICD-10 range."
+    ]
+   ],
+   "src": "(new in Part II)"
+  },
+  "RiskFactor": {
+   "area": "HLT",
+   "kind": "Strong",
+   "desc": "Factor that drives chronic disease, classified as in the spec diagram.",
+   "attrs": [
+    [
+     "FactorCode",
+     "VARCHAR(16)",
+     false,
+     "PK",
+     "e.g. SMOKING, PHYS_INACTIVITY, SHORT_SLEEP, AGE65, RURAL, PM25."
+    ],
+    [
+     "FactorName",
+     "VARCHAR(60)",
+     false,
+     "",
+     "Display name."
+    ],
+    [
+     "FactorClass",
+     "VARCHAR(16)",
+     false,
+     "",
+     "CHANGEABLE, UNCHANGEABLE, HARD_TO_CHANGE, SOCIAL_ENVIRON."
+    ]
+   ],
+   "src": "(new in Part II)"
+  },
+  "ConditionRiskFactor": {
+   "area": "HLT",
+   "kind": "Associative",
+   "desc": "Resolves ChronicCondition n..n RiskFactor: which factors drive which condition, and how strongly (used by the risk model).",
+   "attrs": [
+    [
+     "ConditionCode",
+     "VARCHAR(14)",
+     false,
+     "PFK",
+     "Condition."
+    ],
+    [
+     "FactorCode",
+     "VARCHAR(16)",
+     false,
+     "PFK",
+     "Factor."
+    ],
+    [
+     "Direction",
+     "SMALLINT",
+     false,
+     "",
+     "+1 raises risk, -1 lowers risk."
+    ],
+    [
+     "Weight",
+     "DECIMAL(4,2)",
+     false,
+     "",
+     "Relative weight in the baseline index (0-1)."
+    ]
+   ],
+   "src": "(new in Part II)"
+  },
+  "Measure": {
+   "area": "HLT",
+   "kind": "Strong",
+   "desc": "Catalog of observable indicators in the lake (a prevalence of a condition, or the level of a factor).",
+   "attrs": [
+    [
+     "MeasureCode",
+     "VARCHAR(24)",
+     false,
+     "PK",
+     "e.g. PLACES_DIABETES, CHR_PCT_AGE65."
+    ],
+    [
+     "MeasureName",
+     "VARCHAR(80)",
+     false,
+     "",
+     "Display name."
+    ],
+    [
+     "Unit",
+     "VARCHAR(16)",
+     false,
+     "",
+     "PERCENT, USD, UG_M3, YEARS, INDEX."
+    ],
+    [
+     "ConditionCode",
+     "VARCHAR(14)",
+     true,
+     "FK",
+     "Set when the measure is a condition prevalence."
+    ],
+    [
+     "FactorCode",
+     "VARCHAR(16)",
+     true,
+     "FK",
+     "Set when the measure quantifies a risk factor."
+    ],
+    [
+     "SourceCode",
+     "VARCHAR(12)",
+     false,
+     "FK",
+     "Publishing data source."
+    ]
+   ],
+   "src": "(new in Part II)"
+  },
+  "CountyMeasure": {
+   "area": "HLT",
+   "kind": "Associative",
+   "desc": "Value of a measure for a county and period, loaded from the gold zone of the lake.",
+   "attrs": [
+    [
+     "CountyFIPS",
+     "CHAR(5)",
+     false,
+     "PFK",
+     "County."
+    ],
+    [
+     "MeasureCode",
+     "VARCHAR(24)",
+     false,
+     "PFK",
+     "Measure."
+    ],
+    [
+     "PeriodYear",
+     "SMALLINT",
+     false,
+     "PK",
+     "Data year (survey year)."
+    ],
+    [
+     "MeasureValue",
+     "DECIMAL(12,4)",
+     false,
+     "",
+     "Value in the measure's unit."
+    ],
+    [
+     "AssetID",
+     "INTEGER",
+     false,
+     "FK",
+     "Lake asset the value was loaded from (lineage)."
+    ]
+   ],
+   "src": "(new in Part II)"
+  },
+  "DataSource": {
+   "area": "LAK",
+   "kind": "Strong",
+   "desc": "External or internal producer of data in the lake (data catalog entry).",
+   "attrs": [
+    [
+     "SourceCode",
+     "VARCHAR(12)",
+     false,
+     "PK",
+     "CDC_PLACES, CHR, PUBMED, INS_APS, INS_WELL."
+    ],
+    [
+     "SourceName",
+     "VARCHAR(80)",
+     false,
+     "",
+     "Dataset name."
+    ],
+    [
+     "Publisher",
+     "VARCHAR(80)",
+     false,
+     "",
+     "Publishing organization."
+    ],
+    [
+     "AccessURL",
+     "VARCHAR(255)",
+     false,
+     "",
+     "Download / API endpoint."
+    ],
+    [
+     "License",
+     "VARCHAR(60)",
+     false,
+     "",
+     "Usage terms."
+    ],
+    [
+     "RefreshCadence",
+     "VARCHAR(10)",
+     false,
+     "",
+     "ANNUAL, MONTHLY, DAILY, STREAM."
+    ],
+    [
+     "Classification",
+     "VARCHAR(12)",
+     false,
+     "",
+     "PUBLIC, CONFIDENTIAL, PHI."
+    ],
+    [
+     "DataSteward",
+     "VARCHAR(60)",
+     false,
+     "",
+     "Accountable owner (governance)."
+    ]
+   ],
+   "src": "(new in Part II)"
+  },
+  "DataAsset": {
+   "area": "LAK",
+   "kind": "Strong",
+   "desc": "A physical object in the data lake (file or folder) in a given zone.",
+   "attrs": [
+    [
+     "AssetID",
+     "INTEGER",
+     false,
+     "PK",
+     "Surrogate key."
+    ],
+    [
+     "SourceCode",
+     "VARCHAR(12)",
+     false,
+     "FK",
+     "Producer."
+    ],
+    [
+     "Zone",
+     "VARCHAR(6)",
+     false,
+     "",
+     "BRONZE (raw), SILVER (conformed), GOLD (curated)."
+    ],
+    [
+     "StorageURI",
+     "VARCHAR(255)",
+     false,
+     "AK",
+     "abfss://<zone>@<account>.dfs.core.windows.net/... path."
+    ],
+    [
+     "FileFormat",
+     "VARCHAR(8)",
+     false,
+     "",
+     "CSV, JSONL, TXT, JSON, PARQUET."
+    ],
+    [
+     "IngestedAt",
+     "TIMESTAMP",
+     false,
+     "",
+     "Load time."
+    ],
+    [
+     "RecordCount",
+     "INTEGER",
+     true,
+     "",
+     "Rows / documents."
+    ],
+    [
+     "ByteSize",
+     "INTEGER",
+     true,
+     "",
+     "Size."
+    ],
+    [
+     "ContentSHA256",
+     "CHAR(64)",
+     false,
+     "",
+     "Integrity hash."
+    ],
+    [
+     "SchemaJSON",
+     "JSON",
+     true,
+     "",
+     "Inferred schema (schema-on-read)."
+    ]
+   ],
+   "src": "(new in Part II)"
+  },
+  "AssetLineage": {
+   "area": "LAK",
+   "kind": "Associative",
+   "desc": "Recursive DataAsset n..n DataAsset: which assets a transformation read and wrote.",
+   "attrs": [
+    [
+     "InputAssetID",
+     "INTEGER",
+     false,
+     "PFK",
+     "Asset read."
+    ],
+    [
+     "OutputAssetID",
+     "INTEGER",
+     false,
+     "PFK",
+     "Asset written."
+    ],
+    [
+     "TransformName",
+     "VARCHAR(40)",
+     false,
+     "",
+     "Pipeline step (e.g. bronze_to_silver_places)."
+    ]
+   ],
+   "src": "(new in Part II)"
+  },
+  "DataQualityResult": {
+   "area": "LAK",
+   "kind": "Weak",
+   "desc": "Outcome of a data-quality rule run against an asset.",
+   "attrs": [
+    [
+     "AssetID",
+     "INTEGER",
+     false,
+     "PFK",
+     "Asset checked."
+    ],
+    [
+     "RuleName",
+     "VARCHAR(40)",
+     false,
+     "PK",
+     "e.g. completeness_fips, range_prevalence_0_100."
+    ],
+    [
+     "CheckedAt",
+     "TIMESTAMP",
+     false,
+     "PK",
+     "Run time."
+    ],
+    [
+     "Passed",
+     "BOOLEAN",
+     false,
+     "",
+     "Result."
+    ],
+    [
+     "FailedRecords",
+     "INTEGER",
+     false,
+     "",
+     "Records violating the rule."
+    ]
+   ],
+   "src": "(new in Part II)"
+  },
+  "Document": {
+   "area": "DOC",
+   "kind": "Strong",
+   "desc": "Unstructured or semi-structured object stored in the lake (the bytes stay in ADLS; the database keeps metadata and the URI).",
+   "attrs": [
+    [
+     "DocumentID",
+     "INTEGER",
+     false,
+     "PK",
+     "Surrogate key."
+    ],
+    [
+     "DocType",
+     "VARCHAR(12)",
+     false,
+     "",
+     "APS (physician statement), UW_NOTE, LITERATURE, WEARABLE."
+    ],
+    [
+     "AssetID",
+     "INTEGER",
+     false,
+     "FK",
+     "Lake asset that holds the document."
+    ],
+    [
+     "StorageURI",
+     "VARCHAR(255)",
+     false,
+     "AK",
+     "Object path in the lake."
+    ],
+    [
+     "MimeType",
+     "VARCHAR(40)",
+     false,
+     "",
+     "text/plain, application/json, application/pdf."
+    ],
+    [
+     "ContentSHA256",
+     "CHAR(64)",
+     false,
+     "",
+     "Integrity hash."
+    ],
+    [
+     "DocumentDate",
+     "DATE",
+     false,
+     "",
+     "Date written / collected."
+    ],
+    [
+     "Classification",
+     "VARCHAR(12)",
+     false,
+     "",
+     "PUBLIC, CONFIDENTIAL, PHI."
+    ],
+    [
+     "MetadataJSON",
+     "JSON",
+     true,
+     "",
+     "Source-specific metadata (e.g. PMID, MeSH terms, device id)."
+    ]
+   ],
+   "src": "(new in Part II)"
+  },
+  "CustomerDocument": {
+   "area": "DOC",
+   "kind": "Associative",
+   "desc": "Resolves Customer n..n Document (a document can concern several parties).",
+   "attrs": [
+    [
+     "CustomerID",
+     "INTEGER",
+     false,
+     "PFK",
+     "Customer."
+    ],
+    [
+     "DocumentID",
+     "INTEGER",
+     false,
+     "PFK",
+     "Document."
+    ],
+    [
+     "LinkRole",
+     "VARCHAR(12)",
+     false,
+     "",
+     "UNDERWRITING, CLAIM, WELLNESS."
+    ]
+   ],
+   "src": "(new in Part II)"
+  },
+  "DocumentCondition": {
+   "area": "DOC",
+   "kind": "Associative",
+   "desc": "Resolves Document n..n ChronicCondition: conditions mentioned in a document, as extracted by NLP or tagged manually.",
+   "attrs": [
+    [
+     "DocumentID",
+     "INTEGER",
+     false,
+     "PFK",
+     "Document."
+    ],
+    [
+     "ConditionCode",
+     "VARCHAR(14)",
+     false,
+     "PFK",
+     "Condition mentioned."
+    ],
+    [
+     "Method",
+     "VARCHAR(8)",
+     false,
+     "PK",
+     "KEYWORD, NLP, MESH, MANUAL."
+    ],
+    [
+     "Negated",
+     "BOOLEAN",
+     false,
+     "",
+     "TRUE for 'denies diabetes'."
+    ],
+    [
+     "Confidence",
+     "DECIMAL(4,3)",
+     false,
+     "",
+     "0-1."
+    ]
+   ],
+   "src": "(new in Part II)"
+  },
+  "CustomerConsent": {
+   "area": "DOC",
+   "kind": "Weak",
+   "desc": "Consent a customer gave (or revoked) for using health or wellness data (HIPAA / state privacy law).",
+   "attrs": [
+    [
+     "CustomerID",
+     "INTEGER",
+     false,
+     "PFK",
+     "Customer."
+    ],
+    [
+     "ConsentType",
+     "VARCHAR(14)",
+     false,
+     "PK",
+     "HEALTH_HISTORY, WELLNESS_DATA."
+    ],
+    [
+     "GrantedAt",
+     "TIMESTAMP",
+     false,
+     "PK",
+     "When granted."
+    ],
+    [
+     "RevokedAt",
+     "TIMESTAMP",
+     true,
+     "",
+     "When revoked."
+    ]
+   ],
+   "src": "(new in Part II)"
+  },
+  "CustomerCondition": {
+   "area": "DOC",
+   "kind": "Associative",
+   "desc": "Customer n..n ChronicCondition: the customer's own health history (declared on the application or confirmed from an APS).",
+   "attrs": [
+    [
+     "CustomerID",
+     "INTEGER",
+     false,
+     "PFK",
+     "Customer."
+    ],
+    [
+     "ConditionCode",
+     "VARCHAR(14)",
+     false,
+     "PFK",
+     "Condition."
+    ],
+    [
+     "Source",
+     "VARCHAR(10)",
+     false,
+     "PK",
+     "DECLARED, APS."
+    ],
+    [
+     "FirstRecorded",
+     "DATE",
+     false,
+     "",
+     "Date first recorded."
+    ],
+    [
+     "EvidenceDocumentID",
+     "INTEGER",
+     true,
+     "FK",
+     "Supporting document."
+    ]
+   ],
+   "src": "(new in Part II)"
+  },
+  "CustomerFactorObservation": {
+   "area": "DOC",
+   "kind": "Weak",
+   "desc": "Individual-level observation of a changeable risk factor (e.g. weekly average sleep or steps from a consented wellness feed).",
+   "attrs": [
+    [
+     "CustomerID",
+     "INTEGER",
+     false,
+     "PFK",
+     "Customer."
+    ],
+    [
+     "FactorCode",
+     "VARCHAR(16)",
+     false,
+     "PFK",
+     "Factor."
+    ],
+    [
+     "ObservedWeek",
+     "DATE",
+     false,
+     "PK",
+     "Week start."
+    ],
+    [
+     "ObservedValue",
+     "DECIMAL(10,2)",
+     false,
+     "",
+     "Weekly average."
+    ],
+    [
+     "SourceDocumentID",
+     "INTEGER",
+     false,
+     "FK",
+     "Wearable feed document."
+    ]
+   ],
+   "src": "(new in Part II)"
+  },
+  "ModelVersion": {
+   "area": "ANL",
+   "kind": "Strong",
+   "desc": "A registered version of a risk model (model registry; supports explainability and audit).",
+   "attrs": [
+    [
+     "ModelID",
+     "INTEGER",
+     false,
+     "PK",
+     "Surrogate key."
+    ],
+    [
+     "ModelName",
+     "VARCHAR(40)",
+     false,
+     "AK",
+     "e.g. county_chronic_risk_index."
+    ],
+    [
+     "Version",
+     "VARCHAR(10)",
+     false,
+     "AK",
+     "Semantic version."
+    ],
+    [
+     "Algorithm",
+     "VARCHAR(80)",
+     false,
+     "",
+     "e.g. weighted z-score index (baseline), LightGBM."
+    ],
+    [
+     "TrainingAssetID",
+     "INTEGER",
+     false,
+     "FK",
+     "Gold asset used to build the model (lineage)."
+    ],
+    [
+     "TrainedAt",
+     "TIMESTAMP",
+     false,
+     "",
+     "Build time."
+    ],
+    [
+     "Status",
+     "VARCHAR(10)",
+     false,
+     "",
+     "CANDIDATE, APPROVED, RETIRED."
+    ],
+    [
+     "MetricsJSON",
+     "JSON",
+     true,
+     "",
+     "Validation metrics, fairness checks."
+    ]
+   ],
+   "src": "(new in Part II)"
+  },
+  "CountyRiskScore": {
+   "area": "ANL",
+   "kind": "Associative",
+   "desc": "Model output: chronic-condition risk index for a county (GeoCounty n..n ChronicCondition n..n ModelVersion).",
+   "attrs": [
+    [
+     "CountyFIPS",
+     "CHAR(5)",
+     false,
+     "PFK",
+     "County."
+    ],
+    [
+     "ConditionCode",
+     "VARCHAR(14)",
+     false,
+     "PFK",
+     "Condition."
+    ],
+    [
+     "ModelID",
+     "INTEGER",
+     false,
+     "PFK",
+     "Model version."
+    ],
+    [
+     "AsOfDate",
+     "DATE",
+     false,
+     "PK",
+     "Scoring date."
+    ],
+    [
+     "RiskIndex",
+     "DECIMAL(8,4)",
+     false,
+     "",
+     "Standardized index (0 = average of counties in scope)."
+    ],
+    [
+     "PercentileRank",
+     "DECIMAL(5,4)",
+     false,
+     "",
+     "0-1 rank among counties."
+    ]
+   ],
+   "src": "(new in Part II)"
+  },
+  "RateAdjustment": {
+   "area": "ANL",
+   "kind": "Strong",
+   "desc": "Proposed or approved geographic rating factor for a ratebook plan (the point where analytics updates the transactional system).",
+   "attrs": [
+    [
+     "RateAdjID",
+     "INTEGER",
+     false,
+     "PK",
+     "Surrogate key."
+    ],
+    [
+     "LineOfBusiness",
+     "VARCHAR(4)",
+     false,
+     "FK",
+     "Ratebook plan."
+    ],
+    [
+     "SeriesName",
+     "VARCHAR(20)",
+     false,
+     "FK",
+     "Ratebook plan."
+    ],
+    [
+     "PlanName",
+     "VARCHAR(30)",
+     false,
+     "FK",
+     "Ratebook plan."
+    ],
+    [
+     "CountyFIPS",
+     "CHAR(5)",
+     false,
+     "FK",
+     "Rating area."
+    ],
+    [
+     "EffectiveDate",
+     "DATE",
+     false,
+     "",
+     "Effective from."
+    ],
+    [
+     "Factor",
+     "DECIMAL(6,4)",
+     false,
+     "",
+     "Multiplier on the base rate (e.g. 1.0300)."
+    ],
+    [
+     "ModelID",
+     "INTEGER",
+     false,
+     "FK",
+     "Model that proposed it."
+    ],
+    [
+     "Status",
+     "VARCHAR(10)",
+     false,
+     "",
+     "PROPOSED, APPROVED, REJECTED."
+    ],
+    [
+     "ApprovedBy",
+     "VARCHAR(40)",
+     true,
+     "",
+     "Actuary who approved (human-in-the-loop)."
+    ]
+   ],
+   "src": "(new in Part II)"
+  },
+  "Quote": {
+   "area": "ANL",
+   "kind": "Strong",
+   "desc": "A premium quote produced for a prospect or customer (Part IV 'request a quote' use case).",
+   "attrs": [
+    [
+     "QuoteID",
+     "INTEGER",
+     false,
+     "PK",
+     "Surrogate key."
+    ],
+    [
+     "CustomerID",
+     "INTEGER",
+     true,
+     "FK",
+     "Customer (NULL for an anonymous prospect)."
+    ],
+    [
+     "LineOfBusiness",
+     "VARCHAR(4)",
+     false,
+     "FK",
+     "Plan quoted."
+    ],
+    [
+     "SeriesName",
+     "VARCHAR(20)",
+     false,
+     "FK",
+     "Plan quoted."
+    ],
+    [
+     "PlanName",
+     "VARCHAR(30)",
+     false,
+     "FK",
+     "Plan quoted."
+    ],
+    [
+     "CountyFIPS",
+     "CHAR(5)",
+     false,
+     "FK",
+     "Rating area."
+    ],
+    [
+     "QuotedAt",
+     "TIMESTAMP",
+     false,
+     "",
+     "Quote time."
+    ],
+    [
+     "BaseModalPremium",
+     "DECIMAL(12,2)",
+     false,
+     "",
+     "Ratebook base premium."
+    ],
+    [
+     "RateAdjID",
+     "INTEGER",
+     true,
+     "FK",
+     "Geographic factor applied."
+    ],
+    [
+     "QuotedModalPremium",
+     "DECIMAL(12,2)",
+     false,
+     "",
+     "Base x factor (stored: the quote is a legal offer at that time)."
+    ],
+    [
+     "Status",
+     "VARCHAR(10)",
+     false,
+     "",
+     "OFFERED, ACCEPTED, EXPIRED."
+    ]
+   ],
+   "src": "(new in Part II)"
+  }
+ },
+ "REL": [
+  {
+   "child": "Account",
+   "ccols": [
+    "CompanyCode"
+   ],
+   "parent": "Company",
+   "pcols": [
+    "CompanyCode"
+   ],
+   "ident": false,
+   "card": "1 : 0..n",
+   "verb": "groups"
+  },
+  {
+   "child": "AccountRelation",
+   "ccols": [
+    "AccountID"
+   ],
+   "parent": "Account",
+   "pcols": [
+    "AccountID"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "is member"
+  },
+  {
+   "child": "AccountRelation",
+   "ccols": [
+    "RelatedAccountID"
+   ],
+   "parent": "Account",
+   "pcols": [
+    "AccountID"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "is master"
+  },
+  {
+   "child": "AccountAlias",
+   "ccols": [
+    "AccountID"
+   ],
+   "parent": "Account",
+   "pcols": [
+    "AccountID"
+   ],
+   "ident": false,
+   "card": "1 : 0..n",
+   "verb": "consolidates"
+  },
+  {
+   "child": "Account_BillingAccount",
+   "ccols": [
+    "AccountID"
+   ],
+   "parent": "Account",
+   "pcols": [
+    "AccountID"
+   ],
+   "ident": true,
+   "card": "1 : 1..n",
+   "verb": "billed via"
+  },
+  {
+   "child": "Account_BillingAccount",
+   "ccols": [
+    "BillingAccountID"
+   ],
+   "parent": "BillingAccount",
+   "pcols": [
+    "BillingAccountID"
+   ],
+   "ident": true,
+   "card": "1 : 1..n",
+   "verb": "bills"
+  },
+  {
+   "child": "Acct_AcctAdmin",
+   "ccols": [
+    "AccountID"
+   ],
+   "parent": "Account",
+   "pcols": [
+    "AccountID"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "administered by"
+  },
+  {
+   "child": "Acct_AcctAdmin",
+   "ccols": [
+    "AdminID"
+   ],
+   "parent": "AccountAdmin",
+   "pcols": [
+    "AdminID"
+   ],
+   "ident": true,
+   "card": "1 : 1..n",
+   "verb": "administers"
+  },
+  {
+   "child": "Account_Member",
+   "ccols": [
+    "AccountID"
+   ],
+   "parent": "Account",
+   "pcols": [
+    "AccountID"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "employs"
+  },
+  {
+   "child": "Account_Member",
+   "ccols": [
+    "CustomerID"
+   ],
+   "parent": "Customer",
+   "pcols": [
+    "CustomerID"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "works at"
+  },
+  {
+   "child": "CustomerRelation",
+   "ccols": [
+    "CustomerID"
+   ],
+   "parent": "Customer",
+   "pcols": [
+    "CustomerID"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "relates"
+  },
+  {
+   "child": "CustomerRelation",
+   "ccols": [
+    "RelatedCustomerID"
+   ],
+   "parent": "Customer",
+   "pcols": [
+    "CustomerID"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "related"
+  },
+  {
+   "child": "CommissionBeneficiary",
+   "ccols": [
+    "AssociateID"
+   ],
+   "parent": "Associate",
+   "pcols": [
+    "AssociateID"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "bequeaths"
+  },
+  {
+   "child": "CommissionBeneficiary",
+   "ccols": [
+    "CustomerID"
+   ],
+   "parent": "Customer",
+   "pcols": [
+    "CustomerID"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "inherits"
+  },
+  {
+   "child": "AssocRelation",
+   "ccols": [
+    "AssociateID"
+   ],
+   "parent": "Associate",
+   "pcols": [
+    "AssociateID"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "relates"
+  },
+  {
+   "child": "AssocRelation",
+   "ccols": [
+    "RelatedAssociateID"
+   ],
+   "parent": "Associate",
+   "pcols": [
+    "AssociateID"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "related"
+  },
+  {
+   "child": "WritingNumber",
+   "ccols": [
+    "CompanyCode"
+   ],
+   "parent": "Company",
+   "pcols": [
+    "CompanyCode"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "authorizes"
+  },
+  {
+   "child": "WritingNumber",
+   "ccols": [
+    "AssociateID"
+   ],
+   "parent": "Associate",
+   "pcols": [
+    "AssociateID"
+   ],
+   "ident": false,
+   "card": "1 : 1..n",
+   "verb": "holds"
+  },
+  {
+   "child": "ManagerContract",
+   "ccols": [
+    "CompanyCode",
+    "WritingNumber"
+   ],
+   "parent": "WritingNumber",
+   "pcols": [
+    "CompanyCode",
+    "WritingNumber"
+   ],
+   "ident": true,
+   "card": "1 : 1..n",
+   "verb": "has SitCode"
+  },
+  {
+   "child": "ManagerContract",
+   "ccols": [
+    "ParentCompanyCode",
+    "ParentWritingNumber",
+    "ParentSitCode"
+   ],
+   "parent": "ManagerContract",
+   "pcols": [
+    "CompanyCode",
+    "WritingNumber",
+    "SitCode"
+   ],
+   "ident": false,
+   "card": "0..1 : 0..n",
+   "verb": "upline of"
+  },
+  {
+   "child": "ManagerContract",
+   "ccols": [
+    "HierUnitID"
+   ],
+   "parent": "SalesHierarchy",
+   "pcols": [
+    "HierUnitID"
+   ],
+   "ident": false,
+   "card": "1 : 0..n",
+   "verb": "places"
+  },
+  {
+   "child": "SalesHierarchy",
+   "ccols": [
+    "ParentUnitID"
+   ],
+   "parent": "SalesHierarchy",
+   "pcols": [
+    "HierUnitID"
+   ],
+   "ident": false,
+   "card": "0..1 : 0..n",
+   "verb": "contains"
+  },
+  {
+   "child": "SalesHierarchy",
+   "ccols": [
+    "CoordinatorID"
+   ],
+   "parent": "Associate",
+   "pcols": [
+    "AssociateID"
+   ],
+   "ident": false,
+   "card": "0..1 : 0..n",
+   "verb": "coordinates"
+  },
+  {
+   "child": "Account_Associate",
+   "ccols": [
+    "AccountID"
+   ],
+   "parent": "Account",
+   "pcols": [
+    "AccountID"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "serviced by"
+  },
+  {
+   "child": "Account_Associate",
+   "ccols": [
+    "CompanyCode",
+    "WritingNumber",
+    "SitCode"
+   ],
+   "parent": "ManagerContract",
+   "pcols": [
+    "CompanyCode",
+    "WritingNumber",
+    "SitCode"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "services"
+  },
+  {
+   "child": "ProductionCredit",
+   "ccols": [
+    "ContractNumber",
+    "BenefitSeq",
+    "PremiumCode"
+   ],
+   "parent": "ContractPremium",
+   "pcols": [
+    "ContractNumber",
+    "BenefitSeq",
+    "PremiumCode"
+   ],
+   "ident": true,
+   "card": "1 : 1..n",
+   "verb": "scored as"
+  },
+  {
+   "child": "ProductionCredit",
+   "ccols": [
+    "AssociateID"
+   ],
+   "parent": "Associate",
+   "pcols": [
+    "AssociateID"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "earns credit"
+  },
+  {
+   "child": "ProductionCredit",
+   "ccols": [
+    "HierUnitID"
+   ],
+   "parent": "SalesHierarchy",
+   "pcols": [
+    "HierUnitID"
+   ],
+   "ident": false,
+   "card": "1 : 0..n",
+   "verb": "credited to"
+  },
+  {
+   "child": "Contract",
+   "ccols": [
+    "LineOfBusiness",
+    "SeriesName",
+    "PlanName"
+   ],
+   "parent": "ProductPlan",
+   "pcols": [
+    "LineOfBusiness",
+    "SeriesName",
+    "PlanName"
+   ],
+   "ident": false,
+   "card": "1 : 0..n",
+   "verb": "issued as"
+  },
+  {
+   "child": "Contract",
+   "ccols": [
+    "AccountID"
+   ],
+   "parent": "Account",
+   "pcols": [
+    "AccountID"
+   ],
+   "ident": false,
+   "card": "0..1 : 0..n",
+   "verb": "payroll for"
+  },
+  {
+   "child": "ContractBenefit",
+   "ccols": [
+    "ContractNumber"
+   ],
+   "parent": "Contract",
+   "pcols": [
+    "ContractNumber"
+   ],
+   "ident": true,
+   "card": "1 : 1..n",
+   "verb": "provides"
+  },
+  {
+   "child": "ContractBenefit",
+   "ccols": [
+    "LineOfBusiness",
+    "SeriesName",
+    "PlanName"
+   ],
+   "parent": "ProductPlan",
+   "pcols": [
+    "LineOfBusiness",
+    "SeriesName",
+    "PlanName"
+   ],
+   "ident": false,
+   "card": "1 : 0..n",
+   "verb": "rated by"
+  },
+  {
+   "child": "ContractBenefit",
+   "ccols": [
+    "WritingCompanyCode",
+    "WritingNumber",
+    "WritingSitCode"
+   ],
+   "parent": "ManagerContract",
+   "pcols": [
+    "CompanyCode",
+    "WritingNumber",
+    "SitCode"
+   ],
+   "ident": false,
+   "card": "1 : 0..n",
+   "verb": "sold"
+  },
+  {
+   "child": "ContractPremium",
+   "ccols": [
+    "ContractNumber",
+    "BenefitSeq"
+   ],
+   "parent": "ContractBenefit",
+   "pcols": [
+    "ContractNumber",
+    "BenefitSeq"
+   ],
+   "ident": true,
+   "card": "1 : 1..n",
+   "verb": "priced by"
+  },
+  {
+   "child": "ContractingPartyInRole",
+   "ccols": [
+    "ContractNumber"
+   ],
+   "parent": "Contract",
+   "pcols": [
+    "ContractNumber"
+   ],
+   "ident": true,
+   "card": "1 : 1..n",
+   "verb": "involves"
+  },
+  {
+   "child": "ContractingPartyInRole",
+   "ccols": [
+    "CustomerID"
+   ],
+   "parent": "Customer",
+   "pcols": [
+    "CustomerID"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "party to"
+  },
+  {
+   "child": "BenefitForBenefitingParty",
+   "ccols": [
+    "ContractNumber",
+    "BenefitSeq"
+   ],
+   "parent": "ContractBenefit",
+   "pcols": [
+    "ContractNumber",
+    "BenefitSeq"
+   ],
+   "ident": true,
+   "card": "1 : 1..n",
+   "verb": "covers"
+  },
+  {
+   "child": "BenefitForBenefitingParty",
+   "ccols": [
+    "CustomerID"
+   ],
+   "parent": "Customer",
+   "pcols": [
+    "CustomerID"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "covered by"
+  },
+  {
+   "child": "Premium_MgmtContract",
+   "ccols": [
+    "ContractNumber",
+    "BenefitSeq",
+    "PremiumCode"
+   ],
+   "parent": "ContractPremium",
+   "pcols": [
+    "ContractNumber",
+    "BenefitSeq",
+    "PremiumCode"
+   ],
+   "ident": true,
+   "card": "1 : 1..n",
+   "verb": "commissioned as"
+  },
+  {
+   "child": "Premium_MgmtContract",
+   "ccols": [
+    "CompanyCode",
+    "WritingNumber",
+    "SitCode"
+   ],
+   "parent": "ManagerContract",
+   "pcols": [
+    "CompanyCode",
+    "WritingNumber",
+    "SitCode"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "earns"
+  },
+  {
+   "child": "License",
+   "ccols": [
+    "AssociateID"
+   ],
+   "parent": "Associate",
+   "pcols": [
+    "AssociateID"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "is licensed by"
+  },
+  {
+   "child": "WritingNumber",
+   "ccols": [
+    "AssociateID",
+    "LicenseState"
+   ],
+   "parent": "License",
+   "pcols": [
+    "AssociateID",
+    "LicenseState"
+   ],
+   "ident": false,
+   "card": "1 : 1..n",
+   "verb": "authorizes"
+  },
+  {
+   "child": "ZipCounty",
+   "ccols": [
+    "Zip"
+   ],
+   "parent": "GeoZip",
+   "pcols": [
+    "Zip"
+   ],
+   "ident": true,
+   "card": "1 : 1..n",
+   "verb": "lies in"
+  },
+  {
+   "child": "ZipCounty",
+   "ccols": [
+    "CountyFIPS"
+   ],
+   "parent": "GeoCounty",
+   "pcols": [
+    "CountyFIPS"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "contains"
+  },
+  {
+   "child": "Customer",
+   "ccols": [
+    "ResidenceZip"
+   ],
+   "parent": "GeoZip",
+   "pcols": [
+    "Zip"
+   ],
+   "ident": false,
+   "card": "0..1 : 0..n",
+   "verb": "is home of"
+  },
+  {
+   "child": "ConditionRiskFactor",
+   "ccols": [
+    "ConditionCode"
+   ],
+   "parent": "ChronicCondition",
+   "pcols": [
+    "ConditionCode"
+   ],
+   "ident": true,
+   "card": "1 : 1..n",
+   "verb": "is driven by"
+  },
+  {
+   "child": "ConditionRiskFactor",
+   "ccols": [
+    "FactorCode"
+   ],
+   "parent": "RiskFactor",
+   "pcols": [
+    "FactorCode"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "drives"
+  },
+  {
+   "child": "Measure",
+   "ccols": [
+    "ConditionCode"
+   ],
+   "parent": "ChronicCondition",
+   "pcols": [
+    "ConditionCode"
+   ],
+   "ident": false,
+   "card": "0..1 : 0..n",
+   "verb": "measured by"
+  },
+  {
+   "child": "Measure",
+   "ccols": [
+    "FactorCode"
+   ],
+   "parent": "RiskFactor",
+   "pcols": [
+    "FactorCode"
+   ],
+   "ident": false,
+   "card": "0..1 : 0..n",
+   "verb": "quantified by"
+  },
+  {
+   "child": "CountyMeasure",
+   "ccols": [
+    "CountyFIPS"
+   ],
+   "parent": "GeoCounty",
+   "pcols": [
+    "CountyFIPS"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "observed in"
+  },
+  {
+   "child": "CountyMeasure",
+   "ccols": [
+    "MeasureCode"
+   ],
+   "parent": "Measure",
+   "pcols": [
+    "MeasureCode"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "has value"
+  },
+  {
+   "child": "DataAsset",
+   "ccols": [
+    "SourceCode"
+   ],
+   "parent": "DataSource",
+   "pcols": [
+    "SourceCode"
+   ],
+   "ident": false,
+   "card": "1 : 1..n",
+   "verb": "produces"
+  },
+  {
+   "child": "AssetLineage",
+   "ccols": [
+    "InputAssetID"
+   ],
+   "parent": "DataAsset",
+   "pcols": [
+    "AssetID"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "feeds"
+  },
+  {
+   "child": "AssetLineage",
+   "ccols": [
+    "OutputAssetID"
+   ],
+   "parent": "DataAsset",
+   "pcols": [
+    "AssetID"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "derived from"
+  },
+  {
+   "child": "DataQualityResult",
+   "ccols": [
+    "AssetID"
+   ],
+   "parent": "DataAsset",
+   "pcols": [
+    "AssetID"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "checked by"
+  },
+  {
+   "child": "Measure",
+   "ccols": [
+    "SourceCode"
+   ],
+   "parent": "DataSource",
+   "pcols": [
+    "SourceCode"
+   ],
+   "ident": false,
+   "card": "1 : 0..n",
+   "verb": "publishes"
+  },
+  {
+   "child": "CountyMeasure",
+   "ccols": [
+    "AssetID"
+   ],
+   "parent": "DataAsset",
+   "pcols": [
+    "AssetID"
+   ],
+   "ident": false,
+   "card": "1 : 0..n",
+   "verb": "loaded from"
+  },
+  {
+   "child": "Document",
+   "ccols": [
+    "AssetID"
+   ],
+   "parent": "DataAsset",
+   "pcols": [
+    "AssetID"
+   ],
+   "ident": false,
+   "card": "1 : 0..n",
+   "verb": "stores"
+  },
+  {
+   "child": "CustomerDocument",
+   "ccols": [
+    "CustomerID"
+   ],
+   "parent": "Customer",
+   "pcols": [
+    "CustomerID"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "has"
+  },
+  {
+   "child": "CustomerDocument",
+   "ccols": [
+    "DocumentID"
+   ],
+   "parent": "Document",
+   "pcols": [
+    "DocumentID"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "concerns"
+  },
+  {
+   "child": "DocumentCondition",
+   "ccols": [
+    "DocumentID"
+   ],
+   "parent": "Document",
+   "pcols": [
+    "DocumentID"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "mentions"
+  },
+  {
+   "child": "DocumentCondition",
+   "ccols": [
+    "ConditionCode"
+   ],
+   "parent": "ChronicCondition",
+   "pcols": [
+    "ConditionCode"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "mentioned in"
+  },
+  {
+   "child": "CustomerConsent",
+   "ccols": [
+    "CustomerID"
+   ],
+   "parent": "Customer",
+   "pcols": [
+    "CustomerID"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "grants"
+  },
+  {
+   "child": "CustomerCondition",
+   "ccols": [
+    "CustomerID"
+   ],
+   "parent": "Customer",
+   "pcols": [
+    "CustomerID"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "has history of"
+  },
+  {
+   "child": "CustomerCondition",
+   "ccols": [
+    "ConditionCode"
+   ],
+   "parent": "ChronicCondition",
+   "pcols": [
+    "ConditionCode"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "recorded for"
+  },
+  {
+   "child": "CustomerCondition",
+   "ccols": [
+    "EvidenceDocumentID"
+   ],
+   "parent": "Document",
+   "pcols": [
+    "DocumentID"
+   ],
+   "ident": false,
+   "card": "0..1 : 0..n",
+   "verb": "evidences"
+  },
+  {
+   "child": "CustomerFactorObservation",
+   "ccols": [
+    "CustomerID"
+   ],
+   "parent": "Customer",
+   "pcols": [
+    "CustomerID"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "observed for"
+  },
+  {
+   "child": "CustomerFactorObservation",
+   "ccols": [
+    "FactorCode"
+   ],
+   "parent": "RiskFactor",
+   "pcols": [
+    "FactorCode"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "observed as"
+  },
+  {
+   "child": "CustomerFactorObservation",
+   "ccols": [
+    "SourceDocumentID"
+   ],
+   "parent": "Document",
+   "pcols": [
+    "DocumentID"
+   ],
+   "ident": false,
+   "card": "1 : 0..n",
+   "verb": "sourced from"
+  },
+  {
+   "child": "ModelVersion",
+   "ccols": [
+    "TrainingAssetID"
+   ],
+   "parent": "DataAsset",
+   "pcols": [
+    "AssetID"
+   ],
+   "ident": false,
+   "card": "1 : 0..n",
+   "verb": "trains"
+  },
+  {
+   "child": "CountyRiskScore",
+   "ccols": [
+    "CountyFIPS"
+   ],
+   "parent": "GeoCounty",
+   "pcols": [
+    "CountyFIPS"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "scored for"
+  },
+  {
+   "child": "CountyRiskScore",
+   "ccols": [
+    "ConditionCode"
+   ],
+   "parent": "ChronicCondition",
+   "pcols": [
+    "ConditionCode"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "scored on"
+  },
+  {
+   "child": "CountyRiskScore",
+   "ccols": [
+    "ModelID"
+   ],
+   "parent": "ModelVersion",
+   "pcols": [
+    "ModelID"
+   ],
+   "ident": true,
+   "card": "1 : 0..n",
+   "verb": "produces"
+  },
+  {
+   "child": "RateAdjustment",
+   "ccols": [
+    "LineOfBusiness",
+    "SeriesName",
+    "PlanName"
+   ],
+   "parent": "ProductPlan",
+   "pcols": [
+    "LineOfBusiness",
+    "SeriesName",
+    "PlanName"
+   ],
+   "ident": false,
+   "card": "1 : 0..n",
+   "verb": "adjusts"
+  },
+  {
+   "child": "RateAdjustment",
+   "ccols": [
+    "CountyFIPS"
+   ],
+   "parent": "GeoCounty",
+   "pcols": [
+    "CountyFIPS"
+   ],
+   "ident": false,
+   "card": "1 : 0..n",
+   "verb": "rates"
+  },
+  {
+   "child": "RateAdjustment",
+   "ccols": [
+    "ModelID"
+   ],
+   "parent": "ModelVersion",
+   "pcols": [
+    "ModelID"
+   ],
+   "ident": false,
+   "card": "1 : 0..n",
+   "verb": "proposes"
+  },
+  {
+   "child": "Quote",
+   "ccols": [
+    "CustomerID"
+   ],
+   "parent": "Customer",
+   "pcols": [
+    "CustomerID"
+   ],
+   "ident": false,
+   "card": "0..1 : 0..n",
+   "verb": "requests"
+  },
+  {
+   "child": "Quote",
+   "ccols": [
+    "LineOfBusiness",
+    "SeriesName",
+    "PlanName"
+   ],
+   "parent": "ProductPlan",
+   "pcols": [
+    "LineOfBusiness",
+    "SeriesName",
+    "PlanName"
+   ],
+   "ident": false,
+   "card": "1 : 0..n",
+   "verb": "quoted as"
+  },
+  {
+   "child": "Quote",
+   "ccols": [
+    "CountyFIPS"
+   ],
+   "parent": "GeoCounty",
+   "pcols": [
+    "CountyFIPS"
+   ],
+   "ident": false,
+   "card": "1 : 0..n",
+   "verb": "located in"
+  },
+  {
+   "child": "Quote",
+   "ccols": [
+    "RateAdjID"
+   ],
+   "parent": "RateAdjustment",
+   "pcols": [
+    "RateAdjID"
+   ],
+   "ident": false,
+   "card": "0..1 : 0..n",
+   "verb": "applies"
+  }
+ ],
+ "AREAS": {
+  "ACC": [
+   "Group Master / Flex Accounts",
+   "#D9F3F7",
+   "#1C8DA3",
+   "Blue - Group Master (850036) / Flex Accounts"
+  ],
+  "CUS": [
+   "Customer Information",
+   "#FBE0EC",
+   "#B03A72",
+   "Red - Customer Information (850036)"
+  ],
+  "ASC": [
+   "Agent / Associate Information",
+   "#FFF6BF",
+   "#A88B00",
+   "Yellow - Agent Information (900023 / 850036)"
+  ],
+  "RTB": [
+   "Ratebook",
+   "#E5E1F7",
+   "#5446A8",
+   "Purple - Ratebook (NA)"
+  ],
+  "CON": [
+   "Contracts / Flex Agreements",
+   "#FDE3C8",
+   "#C0631A",
+   "Orange - Flex Agreements (850012) / Contract"
+  ],
+  "GEO": [
+   "Geography (conformed dimension)",
+   "#E3F1E3",
+   "#2E7D32",
+   "New - links internal data to public datasets"
+  ],
+  "HLT": [
+   "Health Knowledge & Measures",
+   "#FFE8E0",
+   "#C2410C",
+   "New - chronic conditions, risk factors, county measures"
+  ],
+  "LAK": [
+   "Data Lake Metadata & Governance",
+   "#E8EAF6",
+   "#3949AB",
+   "New - catalog, assets, lineage, data quality"
+  ],
+  "DOC": [
+   "Unstructured & Semi-structured Data",
+   "#F3E5F5",
+   "#7B1FA2",
+   "New - documents, NLP extractions, consents, wearables"
+  ],
+  "ANL": [
+   "Analytics Feedback (Insight to Decision)",
+   "#E0F7FA",
+   "#00838F",
+   "New - models, risk scores, rate adjustments, quotes"
+  ]
+ },
+ "CHECKS": {
+  "Customer": [
+   "CHECK (PartyType IN ('PERSON','TRUST','ORG'))",
+   "CHECK ((PartyType='PERSON' AND CustLastName IS NOT NULL AND CustDOB IS NOT NULL) OR (PartyType<>'PERSON' AND PartyName IS NOT NULL))"
+  ],
+  "BillingAccount": [
+   "CONSTRAINT ak_BillingAccount_logical UNIQUE (BAcctName, BillingAddress1, BillingZip)"
+  ],
+  "Account": [
+   "CONSTRAINT ak_Account_logical UNIQUE (CompanyCode, AccountName, LocationAddress1, LocationCity, LocationState, LocationZip)"
+  ],
+  "ContractingPartyInRole": [
+   "CHECK (ContractingRole IN ('OWNER','PAYER','INSURED'))"
+  ],
+  "BenefitForBenefitingParty": [
+   "CHECK (PartyRole IN ('COVERED','BENEFICIARY'))"
+  ],
+  "Account_BillingAccount": [
+   "CHECK (LineOfBusiness IN ('FSA','LIFE','AH'))",
+   "CHECK (EmployeeClass IN ('ALL','SALARIED','HOURLY'))"
+  ],
+  "ManagerContract": [
+   "CHECK (Level IN ('AS','DSC','RSC','SSC','TD'))"
+  ],
+  "SalesHierarchy": [
+   "CHECK (UnitLevel IN ('TERRITORY','STATEOP','DIVISION','REGION','DISTRICT'))",
+   "CHECK ((UnitLevel = 'STATEOP' AND StateCode IS NOT NULL) OR (UnitLevel <> 'STATEOP' AND StateCode IS NULL))"
+  ],
+  "CommissionBeneficiary": [
+   "CHECK (SharePct > 0 AND SharePct <= 100)"
+  ],
+  "Account_Member": [
+   "CHECK (EndDate IS NULL OR EndDate >= StartDate)"
+  ],
+  "Measure": [
+   "CHECK (ConditionCode IS NULL OR FactorCode IS NULL)"
+  ],
+  "RiskFactor": [
+   "CHECK (FactorClass IN ('CHANGEABLE','UNCHANGEABLE','HARD_TO_CHANGE','SOCIAL_ENVIRON'))"
+  ],
+  "DataAsset": [
+   "CHECK (Zone IN ('BRONZE','SILVER','GOLD'))"
+  ],
+  "DataSource": [
+   "CHECK (Classification IN ('PUBLIC','CONFIDENTIAL','PHI'))"
+  ],
+  "Document": [
+   "CHECK (DocType IN ('APS','UW_NOTE','LITERATURE','WEARABLE'))",
+   "CHECK (Classification IN ('PUBLIC','CONFIDENTIAL','PHI'))"
+  ],
+  "RateAdjustment": [
+   "CHECK (Factor BETWEEN 0.80 AND 1.25)",
+   "CHECK (Status <> 'APPROVED' OR ApprovedBy IS NOT NULL)"
+  ],
+  "Quote": [
+   "CHECK (QuotedModalPremium > 0)"
+  ],
+  "CustomerConsent": [
+   "CHECK (ConsentType IN ('HEALTH_HISTORY','WELLNESS_DATA'))"
+  ]
+ },
+ "PK": {
+  "Company": [
+   "CompanyCode"
+  ],
+  "Account": [
+   "AccountID"
+  ],
+  "AccountRelation": [
+   "AccountID",
+   "RelatedAccountID",
+   "RelationshipType",
+   "StartDate"
+  ],
+  "AccountAlias": [
+   "AliasSource",
+   "AliasID"
+  ],
+  "BillingAccount": [
+   "BillingAccountID"
+  ],
+  "Account_BillingAccount": [
+   "AccountID",
+   "BillingAccountID",
+   "LineOfBusiness",
+   "EmployeeClass"
+  ],
+  "AccountAdmin": [
+   "AdminID"
+  ],
+  "Acct_AcctAdmin": [
+   "AccountID",
+   "AdminID",
+   "AdminRole"
+  ],
+  "Account_Member": [
+   "AccountID",
+   "CustomerID",
+   "StartDate"
+  ],
+  "Customer": [
+   "CustomerID"
+  ],
+  "CustomerRelation": [
+   "CustomerID",
+   "RelatedCustomerID",
+   "RelationToCustomer"
+  ],
+  "CommissionBeneficiary": [
+   "AssociateID",
+   "CustomerID",
+   "StartDate"
+  ],
+  "Associate": [
+   "AssociateID"
+  ],
+  "AssocRelation": [
+   "AssociateID",
+   "RelatedAssociateID",
+   "RelationType"
+  ],
+  "WritingNumber": [
+   "CompanyCode",
+   "WritingNumber"
+  ],
+  "ManagerContract": [
+   "CompanyCode",
+   "WritingNumber",
+   "SitCode"
+  ],
+  "SalesHierarchy": [
+   "HierUnitID"
+  ],
+  "Account_Associate": [
+   "AccountID",
+   "CompanyCode",
+   "WritingNumber",
+   "SitCode",
+   "AssociateRole"
+  ],
+  "ProductionCredit": [
+   "ContractNumber",
+   "BenefitSeq",
+   "PremiumCode",
+   "AssociateID"
+  ],
+  "ProductPlan": [
+   "LineOfBusiness",
+   "SeriesName",
+   "PlanName"
+  ],
+  "Contract": [
+   "ContractNumber"
+  ],
+  "ContractBenefit": [
+   "ContractNumber",
+   "BenefitSeq"
+  ],
+  "ContractPremium": [
+   "ContractNumber",
+   "BenefitSeq",
+   "PremiumCode"
+  ],
+  "ContractingPartyInRole": [
+   "ContractNumber",
+   "CustomerID",
+   "ContractingRole"
+  ],
+  "BenefitForBenefitingParty": [
+   "ContractNumber",
+   "BenefitSeq",
+   "CustomerID",
+   "PartyRole"
+  ],
+  "Premium_MgmtContract": [
+   "ContractNumber",
+   "BenefitSeq",
+   "PremiumCode",
+   "CompanyCode",
+   "WritingNumber",
+   "SitCode"
+  ],
+  "License": [
+   "AssociateID",
+   "LicenseState"
+  ],
+  "GeoCounty": [
+   "CountyFIPS"
+  ],
+  "GeoZip": [
+   "Zip"
+  ],
+  "ZipCounty": [
+   "Zip",
+   "CountyFIPS"
+  ],
+  "ChronicCondition": [
+   "ConditionCode"
+  ],
+  "RiskFactor": [
+   "FactorCode"
+  ],
+  "ConditionRiskFactor": [
+   "ConditionCode",
+   "FactorCode"
+  ],
+  "Measure": [
+   "MeasureCode"
+  ],
+  "CountyMeasure": [
+   "CountyFIPS",
+   "MeasureCode",
+   "PeriodYear"
+  ],
+  "DataSource": [
+   "SourceCode"
+  ],
+  "DataAsset": [
+   "AssetID"
+  ],
+  "AssetLineage": [
+   "InputAssetID",
+   "OutputAssetID"
+  ],
+  "DataQualityResult": [
+   "AssetID",
+   "RuleName",
+   "CheckedAt"
+  ],
+  "Document": [
+   "DocumentID"
+  ],
+  "CustomerDocument": [
+   "CustomerID",
+   "DocumentID"
+  ],
+  "DocumentCondition": [
+   "DocumentID",
+   "ConditionCode",
+   "Method"
+  ],
+  "CustomerConsent": [
+   "CustomerID",
+   "ConsentType",
+   "GrantedAt"
+  ],
+  "CustomerCondition": [
+   "CustomerID",
+   "ConditionCode",
+   "Source"
+  ],
+  "CustomerFactorObservation": [
+   "CustomerID",
+   "FactorCode",
+   "ObservedWeek"
+  ],
+  "ModelVersion": [
+   "ModelID"
+  ],
+  "CountyRiskScore": [
+   "CountyFIPS",
+   "ConditionCode",
+   "ModelID",
+   "AsOfDate"
+  ],
+  "RateAdjustment": [
+   "RateAdjID"
+  ],
+  "Quote": [
+   "QuoteID"
+  ]
+ },
+ "OPT": [
+  [
+   "O3a",
+   "Third normal form",
+   "WritingNumber had (CompanyCode, WritingNumber) -> AssociateID, LicenseState and (AssociateID, LicenseState) -> LicenseNumber, ExpirationDate: a transitive dependency. The same license number was repeated on every writing number granted under it (update anomaly: renewing a license meant updating several rows). Rule R2, supported by Part I case S2.",
+   "Decomposed into License(AssociateID, LicenseState, LicenseNumber, LicenseIssueDate, ExpirationDate) and WritingNumber(..., AssociateID, LicenseState) with a composite FK to License. Lossless join on (AssociateID, LicenseState); dependency preserving."
+  ],
+  [
+   "O3b",
+   "Remove derived data (3NF / redundancy)",
+   "Account.AnnualizedPremium, Account.TotalPolicyCount, Contract.AnnualizedPremium and Premium_MgmtContract.CommissionAmount are functionally determined by other rows (ContractPremium, Premium_MgmtContract). Stored copies can disagree with their sources.",
+   "Dropped from the base tables and re-exposed as views v_contract_premium, v_account_portfolio and v_commission. In the cloud ODS/DW they can be materialized nightly."
+  ],
+  [
+   "O3c",
+   "Remove stored repetition (SalesHierarchy)",
+   "Below state level, StateCode repeated the value of the STATEOP ancestor. ParentUnitID -> StateCode is not a functional dependency of the whole table (a territory spans several states), so this is stored redundancy rather than a normal-form violation, but it still allows a district to disagree with its state operation.",
+   "StateCode is stored only on STATEOP rows (CHECK) and inherited by descendants through the recursive view v_sales_hierarchy (MySQL 8 WITH RECURSIVE). The alternative of keeping it with a nightly check was rejected because the view removes the anomaly at no cost. UnitLevel (rule R8: ParentUnitID -> UnitLevel) is kept for now; dropping it is deferred until R8 is confirmed."
+  ],
+  [
+   "O4",
+   "Avoid a transitive dependency when adding geography",
+   "Relating a customer to county health data needs the residence county. Storing ResidenceCounty next to ResidenceZip would create ZIP -> county, and a ZIP can span counties, so it is not even a true function.",
+   "Customer stores only ResidenceZip (FK to GeoZip). The M:N ZIP-county relationship is a separate relation ZipCounty(Zip, CountyFIPS, ResidentialRatio), from the HUD/USPS crosswalk."
+  ],
+  [
+   "O1",
+   "First normal form",
+   "Checked all 26 Part I relations: every attribute is atomic and there are no repeating groups. The blueprint's repeating PMR_*_Fields groups were already excluded in Part I.",
+   "No change. The new JSON columns (Document.MetadataJSON, DataAsset.SchemaJSON, ModelVersion.MetricsJSON) hold semi-structured metadata that is read as a whole. Fields that are queried are promoted to generated columns, keeping relational access 1NF."
+  ],
+  [
+   "O2",
+   "Second normal form (full FD analysis)",
+   "Every one of the 26 Part I relations was analysed for keys, functional dependencies and highest normal form (Appendix D). Partial dependencies were found in ProductionCredit (HierUnitID depends on ContractNumber, BenefitSeq, AssociateID: the district is fixed when the benefit is sold, not per premium) and, if business rules R1-R9 are confirmed, in Account and BillingAccount (ZIP -> city, state), CommissionBeneficiary, WritingNumber, Account_Associate, ProductPlan, ContractPremium and Premium_MgmtContract.",
+   "WritingNumber fixed (O3a). The other decompositions are designed and documented in Table 4-2 but deferred to Part III, because most rest on rules not yet confirmed and all change Part I case tables. Every one of these dependencies currently holds in the case data, and the post-load check script verifies it after each MySQL load."
+  ],
+  [
+   "O5",
+   "Boyce-Codd normal form",
+   "Every determinant must be a candidate key. 13 of the 26 Part I relations are in BCNF without change. Account_BillingAccount is in BCNF but has a second candidate key (AccountID, LineOfBusiness, EmployeeClass, StartDate) that Part I does not declare, so two billing routings starting the same day would be accepted.",
+   "Declaring that key as UNIQUE, plus a no-overlap check on routing periods, is scheduled for Part III. All new Part II tables are in BCNF."
+  ],
+  [
+   "O6",
+   "Controlled redundancy: contract plan",
+   "Contract(SeriesName, PlanName) repeats the plan of its base benefit (BenefitSeq 1), and through SeriesName -> LineOfBusiness (rule R1) Contract is in 2NF, not 3NF. Two answers are defensible: drop the columns and read the plan from the BASE benefit, or keep them as a documented denormalization.",
+   "Kept: the issued base plan never changes and is the main routing key for billing, ratebook and reporting queries. A trigger rejects a base benefit whose plan differs from the contract plan, so the copies cannot disagree. The R1 decomposition (ProductSeries table) is deferred with the other rule-based changes."
+  ],
+  [
+   "O7",
+   "EER-to-relational mapping choice",
+   "Customer is a superclass with PERSON / TRUST / ORG subclasses; Contract is specialized by line of business. Options (Elmasri & Navathe, Ch. 9): separate superclass and subclass relations (8A), subclass-only relations (8B), or a single relation with a type attribute (8C/8D).",
+   "Single relation with a type attribute (PartyType, LineOfBusiness), because subclass-specific attributes are few and most queries span all subclasses. This avoids joins at the cost of some nullable columns, which CHECK constraints guard."
+  ],
+  [
+   "O8",
+   "Keys and data types for MySQL 8 / InnoDB",
+   "Surrogate INTEGER keys (AUTO_INCREMENT in MySQL) keep clustered-index entries short. CHAR for fixed-length codes (FIPS, state, ZIP), DECIMAL for money and rates, utf8mb4 for names.",
+   "Applied in the generated DDL; natural keys kept as UNIQUE alternate keys."
+  ],
+  [
+   "O9",
+   "Indexes for the main access paths",
+   "InnoDB automatically indexes PKs and FK columns. Added composite secondary indexes for the hybrid query paths: county measure by indicator and year, risk scores by condition and date, quotes by customer and time, documents by type and date, customer roles by customer.",
+   "See INDEXES in the DDL. No index was added on low-selectivity flags."
+  ],
+  [
+   "O10",
+   "Partitioning decision",
+   "Range partitioning by year was considered for CountyMeasure and CountyRiskScore. InnoDB does not support foreign keys on partitioned tables, and the volume per year is small (about 3,000 counties x 40 measures).",
+   "Not partitioned in MySQL. Long history stays in the data lake (Parquet in ADLS) and is queried through Synapse serverless SQL; MySQL keeps current and recent years."
+  ]
+ ],
+ "INDEXES": [
+  [
+   "CountyMeasure",
+   [
+    "MeasureCode",
+    "PeriodYear"
+   ]
+  ],
+  [
+   "CountyRiskScore",
+   [
+    "ConditionCode",
+    "AsOfDate"
+   ]
+  ],
+  [
+   "Quote",
+   [
+    "CustomerID",
+    "QuotedAt"
+   ]
+  ],
+  [
+   "Document",
+   [
+    "DocType",
+    "DocumentDate"
+   ]
+  ],
+  [
+   "ContractingPartyInRole",
+   [
+    "CustomerID",
+    "ContractingRole"
+   ]
+  ],
+  [
+   "Account_Member",
+   [
+    "CustomerID",
+    "StartDate"
+   ]
+  ],
+  [
+   "RateAdjustment",
+   [
+    "LineOfBusiness",
+    "SeriesName",
+    "PlanName",
+    "CountyFIPS",
+    "EffectiveDate"
+   ]
+  ]
+ ],
+ "VIEWS": {
+  "v_contract_premium": "SELECT c.ContractNumber, c.AccountID, c.LineOfBusiness,\n  SUM(CASE cp.BillingMode WHEN 'WEEKLY' THEN cp.ModalPremium*52 WHEN 'SEMIMONTH' THEN cp.ModalPremium*24 ELSE cp.ModalPremium*12 END) AS AnnualizedPremium\nFROM Contract c JOIN ContractPremium cp ON cp.ContractNumber = c.ContractNumber\nWHERE cp.EndDate IS NULL GROUP BY c.ContractNumber, c.AccountID, c.LineOfBusiness",
+  "v_account_portfolio": "SELECT a.AccountID, a.AccountName, COUNT(v.ContractNumber) AS TotalPolicyCount, COALESCE(SUM(v.AnnualizedPremium),0) AS AnnualizedPremium\nFROM Account a LEFT JOIN v_contract_premium v ON v.AccountID = a.AccountID GROUP BY a.AccountID, a.AccountName",
+  "v_commission": "SELECT pm.ContractNumber, pm.BenefitSeq, pm.PremiumCode, pm.CompanyCode, pm.WritingNumber, pm.SitCode,\n  ROUND(cp.ModalPremium * pm.CommissionRate/100 * pm.CommissionSplitPct/100, 2) AS CommissionAmount\nFROM Premium_MgmtContract pm JOIN ContractPremium cp ON cp.ContractNumber = pm.ContractNumber AND cp.BenefitSeq = pm.BenefitSeq AND cp.PremiumCode = pm.PremiumCode",
+  "v_sales_hierarchy": "WITH RECURSIVE h (HierUnitID, UnitLevel, UnitName, ParentUnitID, StateCode) AS (\n  SELECT HierUnitID, UnitLevel, UnitName, ParentUnitID, StateCode FROM SalesHierarchy WHERE UnitLevel IN ('TERRITORY','STATEOP')\n  UNION ALL\n  SELECT s.HierUnitID, s.UnitLevel, s.UnitName, s.ParentUnitID, h.StateCode FROM SalesHierarchy s JOIN h ON s.ParentUnitID = h.HierUnitID WHERE s.UnitLevel NOT IN ('TERRITORY','STATEOP'))\nSELECT * FROM h",
+  "v_customer_county": "SELECT c.CustomerID, zc.CountyFIPS, zc.ResidentialRatio\nFROM Customer c JOIN ZipCounty zc ON zc.Zip = c.ResidenceZip\nWHERE zc.ResidentialRatio = (SELECT MAX(z2.ResidentialRatio) FROM ZipCounty z2 WHERE z2.Zip = c.ResidenceZip)",
+  "v_county_profile": "SELECT g.CountyFIPS, g.StateCode, g.CountyName, m.MeasureCode, m.MeasureName, cm.PeriodYear, cm.MeasureValue, m.Unit, ds.Publisher\nFROM GeoCounty g JOIN CountyMeasure cm ON cm.CountyFIPS = g.CountyFIPS JOIN Measure m ON m.MeasureCode = cm.MeasureCode JOIN DataSource ds ON ds.SourceCode = m.SourceCode"
+ },
+ "P1": [
+  "Company",
+  "Account",
+  "AccountRelation",
+  "AccountAlias",
+  "BillingAccount",
+  "Account_BillingAccount",
+  "AccountAdmin",
+  "Acct_AcctAdmin",
+  "Account_Member",
+  "Customer",
+  "CustomerRelation",
+  "CommissionBeneficiary",
+  "Associate",
+  "AssocRelation",
+  "WritingNumber",
+  "ManagerContract",
+  "SalesHierarchy",
+  "Account_Associate",
+  "ProductionCredit",
+  "ProductPlan",
+  "Contract",
+  "ContractBenefit",
+  "ContractPremium",
+  "ContractingPartyInRole",
+  "BenefitForBenefitingParty",
+  "Premium_MgmtContract"
+ ],
+ "NEW": [
+  "License",
+  "GeoCounty",
+  "GeoZip",
+  "ZipCounty",
+  "ChronicCondition",
+  "RiskFactor",
+  "ConditionRiskFactor",
+  "Measure",
+  "CountyMeasure",
+  "DataSource",
+  "DataAsset",
+  "AssetLineage",
+  "DataQualityResult",
+  "Document",
+  "CustomerDocument",
+  "DocumentCondition",
+  "CustomerConsent",
+  "CustomerCondition",
+  "CustomerFactorObservation",
+  "ModelVersion",
+  "CountyRiskScore",
+  "RateAdjustment",
+  "Quote"
+ ],
+ "AUTO": [
+  "Account",
+  "AccountAdmin",
+  "Associate",
+  "BillingAccount",
+  "Customer",
+  "DataAsset",
+  "Document",
+  "ModelVersion",
+  "Quote",
+  "RateAdjustment",
+  "SalesHierarchy"
+ ]
+}
