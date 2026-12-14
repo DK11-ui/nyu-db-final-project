@@ -31,8 +31,8 @@ def runs(md, size=None, color=None):
     return "".join(out)
 B, HEADINGS = [], []
 def H1(t, pagebreak=True):
-    if pagebreak and B: B.append('<w:p><w:r><w:br w:type="page"/></w:r></w:p>')
-    B.append(f'<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t xml:space="preserve">{esc(t)}</w:t></w:r></w:p>'); HEADINGS.append((1, t))
+    pb = "<w:pageBreakBefore/>" if (pagebreak and B) else ""   # break on the heading itself: no empty page after a full page or a section break
+    B.append(f'<w:p><w:pPr><w:pStyle w:val="Heading1"/>{pb}</w:pPr><w:r><w:t xml:space="preserve">{esc(t)}</w:t></w:r></w:p>'); HEADINGS.append((1, t))
 def H2(t):
     B.append(f'<w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t xml:space="preserve">{esc(t)}</w:t></w:r></w:p>'); HEADINGS.append((2, t))
 def H3(t): B.append(f'<w:p><w:pPr><w:pStyle w:val="Heading3"/></w:pPr><w:r><w:t xml:space="preserve">{esc(t)}</w:t></w:r></w:p>')
@@ -76,6 +76,17 @@ def IMG(path, width_in):
              '<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name=""/><pic:cNvPicPr/></pic:nvPicPr>'
              f'<pic:blipFill><a:blip r:embed="{rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="{cx}" cy="{cy}"/></a:xfrm>'
              '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>')
+SECT_PORTRAIT = '<w:sectPr><w:headerReference w:type="default" r:id="rId6"/><w:footerReference w:type="default" r:id="rId7"/><w:pgSz w:w="12240" w:h="15840" w:orient="portrait"/><w:pgMar w:top="1200" w:right="1260" w:bottom="1200" w:left="1260" w:header="708" w:footer="708" w:gutter="0"/><w:pgNumType/><w:docGrid w:linePitch="360"/></w:sectPr>'
+SECT_LANDSCAPE = '<w:sectPr><w:headerReference w:type="default" r:id="rId6"/><w:footerReference w:type="default" r:id="rId7"/><w:pgSz w:w="15840" w:h="12240" w:orient="landscape"/><w:pgMar w:top="1000" w:right="1000" w:bottom="1000" w:left="1000" w:header="560" w:footer="560" w:gutter="0"/><w:pgNumType/><w:docGrid w:linePitch="360"/></w:sectPr>'
+def LAND(path, max_w=9.6, max_h=6.0):
+    """Very wide diagram on its own landscape page (readable without turning the page). Close with END_LAND() after the caption."""
+    B.append(f'<w:p><w:pPr><w:spacing w:after="0"/>{SECT_PORTRAIT}</w:pPr></w:p>')
+    w, h = Image.open(path).size
+    IMG(path, min(max_w, max_h * w / h))
+def END_LAND():
+    B.append(f'<w:p><w:pPr><w:spacing w:after="0"/>{SECT_LANDSCAPE}</w:pPr></w:p>')
+
+
 def ROT(path, max_h=8.3, max_w=6.5):
     """Full-page figure turned 90 degrees (read with the page turned clockwise), for very wide diagrams."""
     im = Image.open(path).convert("RGB").rotate(90, expand=True)
@@ -120,6 +131,7 @@ Q1 = F["quotes"][0]; APPS = {a["id"]: a for a in F["apps"]}
 NT = TESTS["tests"]; NE = TESTS["e2e_screens"]
 RULE = {r["code"]: r for r in F["rules"]}
 TM1, TM2 = F["text_models"]["1.0"]["metrics"], F["text_models"]["2.0"]["metrics"]
+_src = open(__file__).read(); NS = len(re.findall(r'^SHOT\(', _src[_src.rindex('The End-to-End Application'):_src.rindex('Object-Relational Mapping (Extra')], re.M))   # screenshots shown in Section 5
 TRUN = next(r for r in F["runs"] if "Text model" in r["summary"])
 repo = GITHUB or "(the repository link is listed in README.md of the archive)"
 
@@ -146,7 +158,7 @@ BUL("**Extra credit, object-relational mapping**: the application never writes S
     f"{BEN['n_plus_one_quote_list']['naive']['statements']} SQL statements to 1).")
 BUL("**The final end-to-end reference architecture** (business, application, information/DIKW and technology views, with governance: data quality, loss and leakage "
     "prevention, data lifecycle, bias, fairness, accountability and transparency).")
-P(f"Everything was run end to end on MySQL-compatible MariaDB 10.11 and deployed and verified on Azure (App Service with Azure Database for MySQL; the site is now stopped to save credit, and Section 9.5 holds the evidence): {NT} automated tests pass and a browser test of {NE} steps produced the screenshots in Section 5. "
+P(f"Everything was run end to end on MySQL-compatible MariaDB 10.11 and deployed and verified on Azure (App Service with Azure Database for MySQL; the site is now stopped to save credit, and Section 9.5 holds the evidence): {NT} automated tests pass and a browser test of {NE} steps produced {NE} screenshots (all in part4/evidence/screens; {NS} of them are shown in Section 5). "
   f"Software for Parts I-IV is in the GitHub repository: {repo}.")
 
 TABLE([3200, 6520], [["Project step (specification)", "Where it is met in this report"],
@@ -220,10 +232,13 @@ P("This process is mostly automatic. The only mandatory human step on clean data
   "A file that breaks a blocking data-quality rule never reaches the warehouse; it creates a task for the data steward instead. The same pipeline handles the "
   "unstructured source: a new delivery of coded physician statements follows the same detect, catalogue, measure, re-train, gate and approve path, with the Chief "
   "Underwriter as the approver (TEXT_MODEL workflow, UC-R2, Section 4.8).")
-ROT(os.path.join(DG, "bpmn_quote_to_policy_p4.png"))
+LAND(os.path.join(DG, "bpmn_quote_to_policy_p4.png"))
 CAP("Figure", "2", "BPMN 2.0 quote-to-policy process as executed by the application")
-ROT(os.path.join(DG, "bpmn_rate_revision_p4.png"))
+B.append('<w:p><w:r><w:br w:type="page"/></w:r></w:p>')
+w_, h_ = Image.open(os.path.join(DG, "bpmn_rate_revision_p4.png")).size
+IMG(os.path.join(DG, "bpmn_rate_revision_p4.png"), min(9.6, 6.0 * w_ / h_))
 CAP("Figure", "2", "BPMN 2.0 process from a new public data release to approved county factors")
+END_LAND()
 H2("2.5 Workflow states")
 P("The workflow engine (`workflow/services/engine.py`) keeps one WorkflowInstance per process run, human tasks in WorkflowTask (routed to a role's queue), and an "
   "append-only audit trail in WorkflowEvent. Every state change is checked against the allowed transitions of Figure 2-4, so an instance can never jump from "
@@ -281,8 +296,9 @@ CAP("Table", "3", "Role-based access (enforced in every view by role_required)")
 H2("3.4 Submitting an application, step by step")
 P("Figure 3-2 shows how one use case crosses the layers. The whole call runs in one transaction: if the database refuses any row (for example the consent trigger), "
   "nothing of the application is stored.")
-ROT(os.path.join(DG, "sequence_submit_application.png"))
+LAND(os.path.join(DG, "sequence_submit_application.png"))
 CAP("Figure", "3", "UML sequence diagram of UC-A1 Apply and declare health")
+END_LAND()
 
 # ================================================================== 4. data-driven module
 H1("4. The Data-Driven Module")
@@ -319,7 +335,7 @@ TABLE([2900, 900, 2000, 2000, 1920], [["Rule", "Blocking", "Real release: failed
          "missing_values_kept_prior_period": "Suppressed small-county values", "release_newer_than_current": "Old release re-sent"}[d["rule"]]] for d in dq_good], size=15)
 CAP("Table", "4", "Data-quality rules for a county release (sources.py), results for the real file and for a deliberately broken copy")
 P(f"The broken copy (a food-insecurity value of 17.3 where a proportion is expected, and a duplicated county) was blocked: \"{BLK['summary']}\". Nothing reached the "
-  "warehouse, and a task was created for the data steward (screenshot 21 in Section 5.4).")
+  "warehouse, and a task was created for the data steward (Figure 5-11 in Section 5.4).")
 H2("4.4 Drift")
 TABLE([2600, 1500, 1500, 1500, 1200, 1420], [["Model input", "Training mean", "New mean", "Counties changed", "PSI", "Status"]] +
       [[d["measure"], f4(d["base"]), f4(d["cur"]), str(d["changed"]), f4(d["psi"]), d["status"]] for d in F["drift"] if d["changed"]], size=15, num_cols=(1, 2, 3, 4))
@@ -339,6 +355,10 @@ TABLE([3000, 2240, 2240, 2240], [["Metric (mean of 6 conditions)", "v2.0 (Part I
 CAP("Table", "4", "Champion v2.0 against the re-trained candidate v3.0")
 P(f"All gates passed. The rate impact was small and is reported to the actuary with the proposal: {M3['note'].split('Rate impact vs v2.0: ')[1]} That is the expected "
   "result of a supplemental release that changes three socioeconomic inputs, and it is exactly what an actuary needs to know before approving.")
+P(f"**How the fairness limit is set.** The fairness gate uses the lower of two limits: the absolute cap FAIRNESS_GAP_MAX ({RULE['FAIRNESS_GAP_MAX']['value']} pp, Table 2-2) "
+  f"and the champion's own gap plus 0.05 pp ({RULE['CHAMPION_GAP_V2']['value']:.4f} + 0.05 = {M3['gates'][1]['limit']}). A re-trained model therefore may not become "
+  "noticeably less fair than the model in force, even while it stays under the absolute cap. The 0.05 pp margin is currently fixed in the gate code "
+  "(riskengine/pipeline.py, function gates); making it a BusinessRule row is listed in Section 10.")
 H2("4.6 Reproducibility")
 P("Before trusting the pipeline we checked that it reproduces Part III: re-fitting v2.0's specification on the Part III snapshot gives **the same 376 factors to four "
   "decimals (maximum difference 0.0000)**. The check runs in `seed_part4` and as an automated test.")
@@ -348,6 +368,12 @@ P("Physician statements are plain text. When one is uploaded with an application
   "terms per condition, a negation window (\"denies chest pain\" is negative) and an experiencer rule (\"mother with breast cancer\" is not the applicant). Each tag keeps "
   "its method and a confidence value, so the underwriter sees why the system flagged it. Since Part IV, the approved condition-from-text model (Section 4.8) also "
   "tags every new statement (Method NLP), next to the dictionary tags (Method KEYWORD).")
+P("**New unstructured data in the pipeline.** Physician statements can also arrive in batches, for example from a file feed of laboratories and physicians. The "
+  "pipeline watches bronze/ins_aps as one of its sources: each run detects statements that are not yet catalogued in Document, catalogs them and runs the NLP step "
+  "(pipeline step nlp_documents_ins_aps, using the same function as the web upload of Figure 5-10). New evidence is therefore available to the next non-disclosure "
+  "check without anyone re-running anything. These documents deliberately do **not** re-train the pricing model: the model prices county risk from public county "
+  "data, and one person's medical evidence must never move a county rate (Section 9.6, bias and fairness). What new statements do re-train is "
+  "the condition-from-text model of Section 4.8; any change to the dictionary must still pass the regression test on the Part II documents described below.")
 P("**Non-disclosure check.** At routing time the system compares the conditions the applicant declared with the evidence on file in the last five years (non-negated "
   "NLP tags and condition records from earlier statements). In the demo, James Warbucks declared no conditions, but his 2023 physician statement records type 2 diabetes "
   "and cardiovascular risk. The application was referred with both findings and their source documents, and the underwriter approved it with exclusions for those two "
@@ -398,10 +424,13 @@ P(f"These contributions are stored for every county and model (CountyFactorDrive
   f"query. For Hudson County, NJ (factor {Q1['factor']}), the largest effects are a younger population ({Q1['ex']['drivers'][0]['effect_pct']:+.2f}%) and less adult smoking "
   f"({Q1['ex']['drivers'][1]['effect_pct']:+.2f}%) than the 376-county average. The quote also states what is **not** used: health history, sex, race, ethnicity and income of the person.")
 H2("4.10 Minimal human intervention")
-ROT(os.path.join(DG, "sequence_pipeline_retrain.png"))
-CAP("Figure", "4", "UML sequence diagram of one pipeline run, from schedule to actuary approval")
-P("In production the command runs nightly from an Azure WebJob or a Data Factory activity (Section 9.4; demonstrated on Azure in Section 9.5). A run with no new files ends in milliseconds with status "
+P("The module is built to run unattended: `python manage.py run_pipeline --trigger SCHEDULE` can be called nightly by cron, an Azure WebJob or a Data Factory "
+  "activity. The deployment script does not yet create that schedule (Section 10). In our demonstrations, locally and on Azure (Section 9.5), the data steward "
+  "started each run by hand, so the runs are recorded with trigger MANUAL; from that start to the actuary's or Chief Underwriter's task, no step needed a person. A run with no new files ends in milliseconds with status "
   "NO_CHANGE; the run that processed the March 2026 release took about 1.5 seconds in total.")
+LAND(os.path.join(DG, "sequence_pipeline_retrain.png"))
+CAP("Figure", "4", "UML sequence diagram of one pipeline run, from schedule to actuary approval")
+END_LAND()
 
 # ================================================================== 5. end to end
 H1("5. The End-to-End Application")
@@ -457,7 +486,8 @@ P("The application connects through the Django ORM and the PyMySQL driver (Secti
 BUL("**Triggers.** trg_health_consent refuses a health record without consent, trg_contract_lob and trg_base_benefit_plan check every issued contract. The services "
     "also check these rules first, so users see a clear message; the triggers are the last line of defence, and tests prove they fire.")
 BUL("**Transactions.** Each use case is one `transaction.atomic()` block. Issuing a policy writes up to 13 rows in 6 tables; either all of them exist or none does.")
-BUL("**CHECK constraints.** For example a county factor outside 0.80-1.25 is refused by the database even if the code had a bug (tested).")
+BUL("**CHECK constraints.** For example a county factor outside 0.80-1.25 is refused by the database even if the code had a bug (tested). This range is deliberately wider than the model's own 0.90-1.10 bounds (Section 4.5): the gate "
+    "keeps proposed factors inside the filed range, and the CHECK is a last safety net.")
 
 # ================================================================== 6. ORM
 H1("6. Object-Relational Mapping (Extra Credit)")
@@ -483,7 +513,7 @@ TABLE([2800, 6920], [["Feature", "Use in the application"],
       ["Migrations", "Create the new tables, indexes and unique constraints; a versioned migration also carries the raw SQL fix of sp_refresh_county_features"],
       ["select_related / prefetch_related", "Every list page (queues, dashboards, registry) loads its related rows in the same query"],
       ["annotate / aggregate", "Model registry counts of proposed and approved factors; fairness and status summaries"],
-      ["values_list", "The pipeline reads 10,000+ measure values as tuples into pandas"],
+      ["values_list", "The pipeline reads every county measure value as tuples into pandas"],
       ["bulk_create (with update_conflicts)", "Loading a release (1,123 rows), registering a model (about 8,500 rows), restatements as upserts"],
       ["QuerySet.update", "Approving 376 factors, superseding and withdrawing old ones in single statements"],
       ["transaction.atomic", "One transaction per use case; nested atomic blocks become savepoints"],
@@ -553,6 +583,15 @@ P("The lecture traced architecture from vision to principles, policies and proce
   "explain every price. **Principles:** data is an asset with an owner; one source of truth (the warehouse) with the lake as the system of record for raw data; "
   "privacy by design; models inform and humans approve. **Policies:** business rules are data; health data only with consent; no card numbers anywhere; model-risk "
   "gates. **Processes:** the two BPMN processes of Section 2, executed by the workflow engine.")
+TABLE([2300, 3420, 4000], [["Foundational principle", "What it means", "How the system enforces it"],
+      ["Data is an asset with an owner", "Every source, rule and model has a named, accountable owner", "Data catalog (DataSource, DataAsset); an owner on every BusinessRule (Table 2-2); approver recorded on every model version"],
+      ["One source of truth", "Applications read the warehouse; the lake is the system of record for raw files", "Part III DDL is the master schema (managed = False); bronze files immutable, hashed and catalogued; AssetLineage bronze to gold"],
+      ["Quality before load", "No data reaches the warehouse unless it passes the blocking rules", "Seven data-quality rules, DataQualityResult, steward task on failure (Section 4.3)"],
+      ["Privacy by design", "Personal and health data stay internal, only with consent, and only what is needed", "trg_health_consent; PHI classification; payment tokens only; role-based pages (Table 3-3); county data carry no personal data (Section 9.3)"],
+      ["Models inform, humans approve", "No model output prices a policy or decides a referral without a person", "Model gates; RATE_REVISION task for the actuary, TEXT_MODEL task for the Chief Underwriter; underwriter decisions need a named user and a note"],
+      ["Rules are data, not code", "Business limits change by a data change with an owner and an effective date", "BusinessRule table read at decision time (Section 2.2)"],
+      ["Every price is explainable", "A customer or regulator can see why a price is what it is", "CountyFactorDriver; explanation stored with each quote (Section 4.9)"]], size=15)
+CAP("Table", "9", "Foundational principles of the reference architecture and where they are enforced")
 IMG(os.path.join(DG, "Reference_Architecture_Final.png"), 6.5)
 CAP("Figure", "9", "Final end-to-end reference architecture")
 H2("9.2 Organizing framework (TOGAF) and the pyramid of knowledge")
@@ -615,6 +654,8 @@ BUL("**Text model on synthetic data.** The condition-from-text model is trained 
 BUL("**NLP depth.** A dictionary with negation and experiencer rules is transparent and testable but misses paraphrases; a clinical model (for example a fine-tuned "
     "transformer) would raise recall, at the cost of explainability that underwriters and regulators expect.")
 BUL("**County-level model.** County prevalence prices geography, not the individual; individual risk is handled by underwriting rules and exclusions, as in the product design.")
+BUL("**Scheduling and one gate margin.** The pipeline has a scheduled trigger, but the deployment script does not yet create the WebJob or Data Factory "
+    "trigger that would call it nightly; and the 0.05 pp fairness margin (Section 4.5) is still a constant in code rather than a BusinessRule row.")
 BUL("**Payment gateway.** Tokenization is simulated; production would call a PCI-compliant gateway (the data model already stores only tokens).")
 
 # ================================================================== 11. software
@@ -630,13 +671,14 @@ TABLE([3300, 6420], [["Path", "Content"],
       ["part4/evidence/", "Screenshots, ORM benchmark, facts used in the report, test results"],
       ["part4/lake/, part4/data_release/", "Lake used by the application; the March 2026 CHR release and the synthetic coded APS feed (two deliveries) to land during the demo"],
       ["part4/tests/", "Browser end-to-end test, ORM benchmark, fixtures (broken file, physician statement, generator of the coded APS feed)"],
-      ["part4/azure4/", "deploy_p4.sh (Azure App Service + WebJob)"],
+      ["part4/azure4/", "deploy_p4.sh (App Service plan and web app, Key Vault settings, start-up script)"],
       ["part4/reset_demo.sh", "Rebuilds the database from the Part III scripts and applies Part IV"]], size=15)
 CAP("Table", "11", "Archive and repository contents")
 CODE("""# requirements: Python 3.11+, MySQL 8.0 or MariaDB 10.11 (root via socket), pip install -r part4/app/requirements.txt
 bash part4/reset_demo.sh                       # Part III schema + seed, Part IV migrations + reference data
 cd part4/app && python3 manage.py runserver    # http://127.0.0.1:8000  (demo users on the sign-in page, password Demo!2026)
 python3 manage.py test tests                   # 37 tests on a fresh copy of the schema
+mkdir -p ../lake/bronze/chr_supp/ingest_date=2026-12-12   # new data release, to see re-training
 cp ../data_release/*.csv ../lake/bronze/chr_supp/ingest_date=2026-12-12/ && python3 manage.py run_pipeline
 cp -r ../data_release/aps_coded/ingest_date=2026-12-13 ../lake/bronze/ins_aps_coded/ && python3 manage.py run_pipeline   # text model""")
 
