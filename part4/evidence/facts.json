@@ -97,7 +97,7 @@
     "reviewed_by": "Model Risk Committee (pending)",
     "trained_from_spec_of": "county_chronic_prevalence v2.0",
     "approved_by": "Ravi Patel",
-    "approved_at": "2026-12-13T04:08:27",
+    "approved_at": "2026-12-14T01:05:47",
     "approval_note": "v3.0 refit on the CHR March 2026 supplement (uninsured, food environment, food insecurity). Gates passed; factor changes small. Effective Apr 1, 2027.",
     "effective_date": "2027-04-01"
    }
@@ -120,7 +120,7 @@
     ],
     "reviewed_by": "Model Risk Committee (pending)",
     "approved_by": "Ravi Patel",
-    "approved_at": "2026-12-13T04:08:11",
+    "approved_at": "2026-12-14T01:05:31",
     "approval_note": "Part III model v2.0 reviewed: LOSO R2 0.787, income calibration gap 0.18 pp (limit 0.25). Filing complete; effective Jan 1, 2027.",
     "effective_date": "2027-01-01"
    }
@@ -512,7 +512,7 @@
      "champion macro-F1 on them 0.643 vs 1.000 at training (rule: drop > 0.05)"
     ],
     "approved_by": "uw.chen",
-    "approved_at": "2026-12-13",
+    "approved_at": "2026-12-14",
     "approval_note": "New GLP-1/SGLT2, heart-failure and oncology wording now recognised; no regression on the frozen test set."
    },
    "model_id": 5
@@ -660,7 +660,7 @@
     {
      "step": "detect_new_files",
      "status": "OK",
-     "seconds": 0.13,
+     "seconds": 0.11,
      "detail": [
       "chr_supp/ingest_date=2026-12-12/CHR_2026_supplement_BAD.csv"
      ]
@@ -668,13 +668,13 @@
     {
      "step": "land_chr_supp",
      "status": "OK",
-     "seconds": 0.02,
+     "seconds": 0.01,
      "detail": "DataAsset 23: 377 rows, sha256 5f46c70a0a31..."
     },
     {
      "step": "validate_chr_supp",
      "status": "BLOCKED",
-     "seconds": 0.02,
+     "seconds": 0.01,
      "detail": "blocking data-quality failures: [('no_duplicate_county', 1), ('values_within_published_range', 1)]"
     }
    ]
@@ -716,7 +716,7 @@
     {
      "step": "conform_chr_supp",
      "status": "OK",
-     "seconds": 0.12,
+     "seconds": 0.08,
      "detail": {
       "period_year": 2026,
       "rows": 1123,
@@ -732,7 +732,7 @@
     {
      "step": "build_gold_features",
      "status": "OK",
-     "seconds": 0.18,
+     "seconds": 0.12,
      "detail": {
       "gold_asset": 27,
       "counties": 376,
@@ -767,7 +767,7 @@
     {
      "step": "drift_check",
      "status": "OK",
-     "seconds": 0.04,
+     "seconds": 0.02,
      "detail": {
       "CHR_FOOD_ENV": {
        "psi": 0.0248,
@@ -789,7 +789,7 @@
     {
      "step": "retrain",
      "status": "OK",
-     "seconds": 0.85,
+     "seconds": 0.77,
      "detail": {
       "r2_cv": 0.901,
       "mae_cv": 0.717,
@@ -812,13 +812,13 @@
     {
      "step": "register_model",
      "status": "OK",
-     "seconds": 0.79,
+     "seconds": 0.68,
      "detail": "county_chronic_prevalence v3.0 registered as CANDIDATE; rate factors effective 2027-04-01 PROPOSED"
     },
     {
      "step": "save_artifacts",
      "status": "OK",
-     "seconds": 0.05,
+     "seconds": 0.06,
      "detail": "joblib models, predictions, proposals, registry JSON"
     },
     {
@@ -838,7 +838,7 @@
     {
      "step": "detect_new_files",
      "status": "OK",
-     "seconds": 0.1,
+     "seconds": 0.11,
      "detail": [
       "ins_aps_coded/ingest_date=2026-12-13: 300 files (aps_syn_01001.txt ... aps_syn_01300.txt)"
      ]
@@ -846,13 +846,13 @@
     {
      "step": "catalog_coded_statements_2026-12-13",
      "status": "OK",
-     "seconds": 0.11,
+     "seconds": 0.1,
      "detail": "300 coded statements catalogued from ins_aps_coded/ingest_date=2026-12-13; ICD-10 codes stored as labels"
     },
     {
      "step": "text_model_monitor_and_retrain",
      "status": "OK",
-     "seconds": 0.59,
+     "seconds": 0.62,
      "detail": "champion aps_condition_text v1.0 on 300 new statements: macro-F1 0.643 (at training 1.000)"
     }
    ]
@@ -881,30 +881,6 @@
    "cur": 7.5016,
    "changed": 296,
    "psi": 0.0248,
-   "status": "STABLE"
-  },
-  {
-   "measure": "PLACES_BINGE",
-   "base": 14.4061,
-   "cur": 14.4061,
-   "changed": 0,
-   "psi": 0.0,
-   "status": "STABLE"
-  },
-  {
-   "measure": "CHR_PM25",
-   "base": 8.2417,
-   "cur": 8.2417,
-   "changed": 0,
-   "psi": 0.0,
-   "status": "STABLE"
-  },
-  {
-   "measure": "CHR_AGE65",
-   "base": 20.2489,
-   "cur": 20.2489,
-   "changed": 0,
-   "psi": 0.0,
    "status": "STABLE"
   },
   {
@@ -967,6 +943,30 @@
    "measure": "PLACES_SLEEP",
    "base": 38.5295,
    "cur": 38.5295,
+   "changed": 0,
+   "psi": 0.0,
+   "status": "STABLE"
+  },
+  {
+   "measure": "PLACES_BINGE",
+   "base": 14.4061,
+   "cur": 14.4061,
+   "changed": 0,
+   "psi": 0.0,
+   "status": "STABLE"
+  },
+  {
+   "measure": "CHR_PM25",
+   "base": 8.2417,
+   "cur": 8.2417,
+   "changed": 0,
+   "psi": 0.0,
+   "status": "STABLE"
+  },
+  {
+   "measure": "CHR_AGE65",
+   "base": 20.2489,
+   "cur": 20.2489,
    "changed": 0,
    "psi": 0.0,
    "status": "STABLE"

@@ -184,4 +184,5 @@ class SchedulerEndpointTests(TestCase):
             r = self.client.post(url, HTTP_X_PIPELINE_TOKEN="s3cret-token")
             self.assertEqual(r.status_code, 200)
             self.assertEqual(r.json()["status"], "NO_CHANGE")
+            self.assertTrue(r.json()["housekeeping"].startswith("expired"))
             self.assertEqual(PipelineRun.objects.get(pk=r.json()["run"]).trigger, "SCHEDULE")

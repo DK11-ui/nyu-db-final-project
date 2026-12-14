@@ -303,7 +303,7 @@ END_LAND()
 # ================================================================== 4. data-driven module
 H1("4. The Data-Driven Module")
 P("The specification asks for a program module that uses the machine-learning model, manages the pipeline for unstructured data, and re-trains seamlessly when the "
-  "sources change. Our module is `riskengine`. It runs from a schedule (`python manage.py run_pipeline`), from the data-steward page, or in watch mode. It manages "
+  "sources change. Our module is `riskengine`. It runs nightly from a Data Factory schedule (Section 4.10), by hand (`python manage.py run_pipeline`), from the data-steward page, or in watch mode. It manages "
   "two models, each re-trained by its own source: **public county releases** (structured) re-train the county prevalence model that prices geography (Sections 4.1-4.6), "
   "and **new coded physician statements** (unstructured) re-train the condition-from-text model that reads them (Section 4.8).")
 H2("4.1 Pipeline stages")
@@ -424,10 +424,14 @@ P(f"These contributions are stored for every county and model (CountyFactorDrive
   f"query. For Hudson County, NJ (factor {Q1['factor']}), the largest effects are a younger population ({Q1['ex']['drivers'][0]['effect_pct']:+.2f}%) and less adult smoking "
   f"({Q1['ex']['drivers'][1]['effect_pct']:+.2f}%) than the 376-county average. The quote also states what is **not** used: health history, sex, race, ethnicity and income of the person.")
 H2("4.10 Minimal human intervention")
-P("The module is built to run unattended: `python manage.py run_pipeline --trigger SCHEDULE` can be called nightly by cron, an Azure WebJob or a Data Factory "
-  "activity. The deployment script does not yet create that schedule (Section 10). In our demonstrations, locally and on Azure (Section 9.5), the data steward "
-  "started each run by hand, so the runs are recorded with trigger MANUAL; from that start to the actuary's or Chief Underwriter's task, no step needed a person. A run with no new files ends in milliseconds with status "
+P("The module runs unattended. `deploy_p4.sh` creates the nightly schedule: an Azure Data Factory pipeline (nightly_run_pipeline) with a trigger at "
+  "02:15 New York time. The pipeline reads a token from Key Vault with Data Factory's managed identity and calls `POST /ops/run-pipeline/` on the web app. That "
+  "endpoint accepts no session or login, only the token (compared in constant time); it expires old quotes and binders, then runs the pipeline with trigger "
+  "SCHEDULE. A test checks the token rule and that the run is recorded as SCHEDULE. The same pipeline can also be run by hand (`python manage.py "
+  "run_pipeline`) or from the data steward's page. The schedule was added after the Azure run of Section 9.5, so the runs recorded in this report were started "
+  "by the data steward (trigger MANUAL); from that start to the actuary's or Chief Underwriter's task, no step needed a person. A run with no new files ends in milliseconds with status "
   "NO_CHANGE; the run that processed the March 2026 release took about 1.5 seconds in total.")
+
 LAND(os.path.join(DG, "sequence_pipeline_retrain.png"))
 CAP("Figure", "4", "UML sequence diagram of one pipeline run, from schedule to actuary approval")
 END_LAND()
@@ -583,6 +587,8 @@ P("The lecture traced architecture from vision to principles, policies and proce
   "explain every price. **Principles:** data is an asset with an owner; one source of truth (the warehouse) with the lake as the system of record for raw data; "
   "privacy by design; models inform and humans approve. **Policies:** business rules are data; health data only with consent; no card numbers anywhere; model-risk "
   "gates. **Processes:** the two BPMN processes of Section 2, executed by the workflow engine.")
+IMG(os.path.join(DG, "Reference_Architecture_Final.png"), 6.5)
+CAP("Figure", "9", "Final end-to-end reference architecture")
 TABLE([2300, 3420, 4000], [["Foundational principle", "What it means", "How the system enforces it"],
       ["Data is an asset with an owner", "Every source, rule and model has a named, accountable owner", "Data catalog (DataSource, DataAsset); an owner on every BusinessRule (Table 2-2); approver recorded on every model version"],
       ["One source of truth", "Applications read the warehouse; the lake is the system of record for raw files", "Part III DDL is the master schema (managed = False); bronze files immutable, hashed and catalogued; AssetLineage bronze to gold"],
@@ -592,8 +598,6 @@ TABLE([2300, 3420, 4000], [["Foundational principle", "What it means", "How the 
       ["Rules are data, not code", "Business limits change by a data change with an owner and an effective date", "BusinessRule table read at decision time (Section 2.2)"],
       ["Every price is explainable", "A customer or regulator can see why a price is what it is", "CountyFactorDriver; explanation stored with each quote (Section 4.9)"]], size=15)
 CAP("Table", "9", "Foundational principles of the reference architecture and where they are enforced")
-IMG(os.path.join(DG, "Reference_Architecture_Final.png"), 6.5)
-CAP("Figure", "9", "Final end-to-end reference architecture")
 H2("9.2 Organizing framework (TOGAF) and the pyramid of knowledge")
 P("We organized the architecture with the four TOGAF views from class. The **business architecture** is the value chain of Figure 2-5. The **application architecture** "
   "is the layered design of Section 3. The **information architecture** follows the pyramid of knowledge (DIKW): raw files and text are data; validated warehouse tables "
@@ -654,8 +658,8 @@ BUL("**Text model on synthetic data.** The condition-from-text model is trained 
 BUL("**NLP depth.** A dictionary with negation and experiencer rules is transparent and testable but misses paraphrases; a clinical model (for example a fine-tuned "
     "transformer) would raise recall, at the cost of explainability that underwriters and regulators expect.")
 BUL("**County-level model.** County prevalence prices geography, not the individual; individual risk is handled by underwriting rules and exclusions, as in the product design.")
-BUL("**Scheduling and one gate margin.** The pipeline has a scheduled trigger, but the deployment script does not yet create the WebJob or Data Factory "
-    "trigger that would call it nightly; and the 0.05 pp fairness margin (Section 4.5) is still a constant in code rather than a BusinessRule row.")
+BUL("**Nightly schedule on Azure and one gate margin.** The Data Factory schedule is created by `deploy_p4.sh` and its endpoint is tested, but it has not "
+    "yet fired on Azure, because it was added after the Azure run of Section 9.5. The 0.05 pp fairness margin (Section 4.5) is still a constant in code rather than a BusinessRule row.")
 BUL("**Payment gateway.** Tokenization is simulated; production would call a PCI-compliant gateway (the data model already stores only tokens).")
 
 # ================================================================== 11. software
@@ -671,13 +675,13 @@ TABLE([3300, 6420], [["Path", "Content"],
       ["part4/evidence/", "Screenshots, ORM benchmark, facts used in the report, test results"],
       ["part4/lake/, part4/data_release/", "Lake used by the application; the March 2026 CHR release and the synthetic coded APS feed (two deliveries) to land during the demo"],
       ["part4/tests/", "Browser end-to-end test, ORM benchmark, fixtures (broken file, physician statement, generator of the coded APS feed)"],
-      ["part4/azure4/", "deploy_p4.sh (App Service plan and web app, Key Vault settings, start-up script)"],
+      ["part4/azure4/", "deploy_p4.sh (App Service plan and web app, Key Vault settings, start-up script, nightly Data Factory schedule)"],
       ["part4/reset_demo.sh", "Rebuilds the database from the Part III scripts and applies Part IV"]], size=15)
 CAP("Table", "11", "Archive and repository contents")
 CODE("""# requirements: Python 3.11+, MySQL 8.0 or MariaDB 10.11 (root via socket), pip install -r part4/app/requirements.txt
 bash part4/reset_demo.sh                       # Part III schema + seed, Part IV migrations + reference data
 cd part4/app && python3 manage.py runserver    # http://127.0.0.1:8000  (demo users on the sign-in page, password Demo!2026)
-python3 manage.py test tests                   # 37 tests on a fresh copy of the schema
+python3 manage.py test tests                   # 38 tests on a fresh copy of the schema
 mkdir -p ../lake/bronze/chr_supp/ingest_date=2026-12-12   # new data release, to see re-training
 cp ../data_release/*.csv ../lake/bronze/chr_supp/ingest_date=2026-12-12/ && python3 manage.py run_pipeline
 cp -r ../data_release/aps_coded/ingest_date=2026-12-13 ../lake/bronze/ins_aps_coded/ && python3 manage.py run_pipeline   # text model""")

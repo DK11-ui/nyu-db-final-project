@@ -1,11 +1,11 @@
 sequenceDiagram
     autonumber
-    participant T as Scheduler (cron / WebJob)
+    participant T as Scheduler (Data Factory, nightly)
     participant P as riskengine.pipeline
     participant L as Data lake (ADLS)
     participant D as MySQL
     participant A as Actuary
-    T->>P: run_pipeline --trigger SCHEDULE
+    T->>P: POST /ops/run-pipeline/ (trigger SCHEDULE)
     P->>L: list bronze files, SHA-256
     P->>D: SELECT DataAsset URIs (catalog)
     P->>D: INSERT DataAsset (bronze), DataQualityResult x 7

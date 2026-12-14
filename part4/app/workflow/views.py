@@ -379,12 +379,16 @@ def process(request, inst_id):
 @csrf_exempt
 @require_POST
 def ops_run_pipeline(request):
-    """POST /ops/run-pipeline/ with header X-Pipeline-Token: runs the data-driven pipeline with trigger SCHEDULE.
+    """POST /ops/run-pipeline/ with header X-Pipeline-Token: expires old quotes and binders, then runs the pipeline (trigger SCHEDULE).
     No session or login: the token (a Key Vault secret) is the only credential, compared in constant time."""
     import hmac
     from django.conf import settings
     token = settings.PIPELINE_TOKEN
     if not token or not hmac.compare_digest(token, request.headers.get("X-Pipeline-Token", "")):
         return JsonResponse({"error": "forbidden"}, status=403)
+    from io import StringIO
+    from django.core.management import call_command
+    out = StringIO()
+    call_command("expire_quotes", stdout=out)                    # nightly housekeeping (BPMN timer events)
     r = pipeline.run(trigger="SCHEDULE", user="scheduler")
-    return JsonResponse({"run": r.id, "status": r.status, "summary": r.summary})
+    return JsonResponse({"run": r.id, "status": r.status, "summary": r.summary, "housekeeping": out.getvalue().strip()})

@@ -239,7 +239,7 @@ def bpmn_rates():
     b.fl("t9", "l", "g4", "r"); b.fl("g4", "l", "e2", "r", "no"); b.fl("g4", "b", "t10", "t", "yes", lx=1736, ly=b.cy(3) + 38)
     b.fl("t10", "l", "t11", "r"); b.fl("t11", "l", "e3", "r")
     b.save("bpmn_rate_revision_p4", "Only one human step is required when the data are clean: the actuary's approval (governance control). "
-                                    "Command: python manage.py run_pipeline --trigger SCHEDULE (cron, Azure WebJob or a Data Factory activity).")
+                                    "Nightly: a Data Factory trigger calls POST /ops/run-pipeline/ (trigger SCHEDULE); by hand: manage.py run_pipeline.")
 
 
 # ======================================================================= 4. state machine
@@ -286,12 +286,12 @@ def sequences():
     V-->>C: "Sent to underwriter" or "Binder ready"
 """, "sequence_pipeline_retrain": """sequenceDiagram
     autonumber
-    participant T as Scheduler (cron / WebJob)
+    participant T as Scheduler (Data Factory, nightly)
     participant P as riskengine.pipeline
     participant L as Data lake (ADLS)
     participant D as MySQL
     participant A as Actuary
-    T->>P: run_pipeline --trigger SCHEDULE
+    T->>P: POST /ops/run-pipeline/ (trigger SCHEDULE)
     P->>L: list bronze files, SHA-256
     P->>D: SELECT DataAsset URIs (catalog)
     P->>D: INSERT DataAsset (bronze), DataQualityResult x 7
@@ -435,11 +435,11 @@ def reference():
             ("Data", "Bronze files: public releases,\nphysician statements", 0), ("Information", "Silver + warehouse: measures,\napplications, contracts", 0),
             ("Knowledge", "Predictions, factor drivers,\nNLP tags, drift, fairness", 1), ("Wisdom", "Approved factors, underwriting\ndecisions, explained prices", 1)]),
         ("4. TECHNOLOGY ARCHITECTURE - Microsoft Azure", "#E8F5E9", "#2E7D32", [
-            ("App Service", "Linux, gunicorn,\nwhitenoise", 1), ("WebJob / Data Factory", "Schedules run_pipeline\nand expire_quotes", 1),
+            ("App Service", "Linux, gunicorn,\nwhitenoise", 1), ("Data Factory schedule", "Nightly 02:15: pipeline\nand quote expiry", 1),
             ("Azure Database for MySQL", "Flexible Server 8.0,\nSweden Central", 0), ("ADLS Gen2", "bronze / silver / gold,\nParquet", 0),
             ("Synapse + Power BI", "Serverless SQL\non Parquet", 0), ("Key Vault + Entra ID", "Secrets, managed\nidentity", 0)]),
         ("5. MANAGEMENT, MONITORING AND BUILD", "#ECEFF1", "#455A64", [
-            ("Monitoring", "PipelineRun, DriftResult,\nX-SQL-Queries header", 1), ("Testing", "37 automated tests +\nPlaywright end to end", 1),
+            ("Monitoring", "PipelineRun, DriftResult,\nX-SQL-Queries header", 1), ("Testing", "38 automated tests +\nPlaywright end to end", 1),
             ("Build & release", "GitHub, Django migrations,\nreset_demo.sh", 1), ("Operations", "Azure Monitor /\nApplication Insights", 0)]),
         ("6. GOVERNANCE - cross-cutting", "#FFEBEE", "#C62828", [
             ("Data quality", "7 rules per release;\nblocking vs warning", 1), ("Lineage & lifecycle", "DataAsset, AssetLineage,\nhistory, archiving", 0),
@@ -473,11 +473,11 @@ def azure():
 u [label="Users (browser)\ncustomers, agents,\nunderwriters, actuaries,\nstewards", shape=box];
 subgraph cluster_rg { label="rg-insedm-p2-swe"; style="rounded,filled"; fillcolor="#F5F9FF"; color="#1565C0"; fontsize=12;
   app [label="App Service plan B1 (Linux)\nWeb app: Django 5.2 + gunicorn\nmanage.py migrate / seed_part4", color="#B26A00", penwidth=2.2];
-  job [label="WebJob (triggered, nightly)\nmanage.py run_pipeline\nmanage.py expire_quotes", color="#B26A00", penwidth=2.2];
+  job [label="Data Factory trigger nightly_0215\n(02:15 New York time)\nPOST /ops/run-pipeline/\n(token from Key Vault)", color="#B26A00", penwidth=2.2];
   db [label="Azure Database for MySQL\nFlexible Server 8.0\ninsurance_p3 (+ Part IV tables)", shape=cylinder, fillcolor="#FFF7E0"];
-  kv [label="Key Vault\nmysql-admin-password\nDJANGO_SECRET_KEY"]; lake [label="ADLS Gen2\ninsedmlakeveh5gs\nbronze / silver / gold"];
+  kv [label="Key Vault\nmysql-admin-password\ndjango-secret-key\npipeline-token"]; lake [label="ADLS Gen2\ninsedmlakeveh5gs\nbronze / silver / gold"];
   adf [label="Data Factory\n(scheduled copy of\npublic releases)"]; syn [label="Synapse serverless\n(Parquet queries)"]; }
-u -> app [label="HTTPS"]; app -> db [label="TLS 3306\nORM (PyMySQL)"]; job -> db; job -> lake; app -> lake [label="evidence uploads (PHI)"]; app -> kv [style=dashed, label="managed identity"];
+u -> app [label="HTTPS"]; app -> db [label="TLS 3306\nORM (PyMySQL)"]; job -> app [label="runs pipeline +\nquote expiry"]; job -> kv [style=dashed, label="managed identity"]; app -> lake [label="evidence uploads (PHI)"]; app -> kv [style=dashed, label="managed identity"];
 adf -> lake; lake -> syn;
 }'''
     dot("Azure_Deployment_P4", src)

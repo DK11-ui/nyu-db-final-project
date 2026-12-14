@@ -1,5 +1,5 @@
 {
- "tests": 37,
+ "tests": 38,
  "e2e_screens": 32,
  "suites": [
   {
@@ -34,8 +34,8 @@
   },
   {
    "suite": "Pipeline",
-   "n": 3,
-   "what": "No change; bad file blocked, routed to the steward and not retried; real release re-trains v3.0 (gates, 376 proposals, explanations, actuary task), summary table takes the latest period, second run is idempotent"
+   "n": 4,
+   "what": "No change; bad file blocked, routed to the steward and not retried; real release re-trains v3.0 (gates, 376 proposals, explanations, actuary task), summary table takes the latest period, second run is idempotent; scheduler endpoint (token required, run recorded as SCHEDULE, quote expiry runs first)"
   },
   {
    "suite": "Text model (unstructured re-training)",

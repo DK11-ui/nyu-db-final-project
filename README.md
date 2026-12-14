@@ -37,7 +37,7 @@ pip install -r part4/app/requirements.txt
 bash part4/reset_demo.sh                      # Part III schema and seed, then Part IV migrations and reference data
 cd part4/app
 python3 manage.py runserver                   # http://127.0.0.1:8000, demo users on the sign-in page, password Demo!2026
-python3 manage.py test tests                  # 37 tests on a fresh copy of the schema
+python3 manage.py test tests                  # 38 tests on a fresh copy of the schema
 ```
 
 New data release (County Health Rankings, March 2026) to see re-training:
@@ -56,7 +56,8 @@ python3 manage.py run_pipeline                # v2.0 of the text model waits for
 ```
 
 Browser end-to-end test (needs the server running and Playwright): `python3 part4/tests/e2e_screenshots.py`.
-Azure deployment: `bash part4/azure4/deploy_p4.sh rg-insedm-p2-swe` in Azure Cloud Shell. Deployed and verified on
+Azure deployment: `bash part4/azure4/deploy_p4.sh rg-insedm-p2-swe` in Azure Cloud Shell. The script also creates the
+nightly schedule (Data Factory trigger `nightly_0215` calling `POST /ops/run-pipeline/` with a Key Vault token). Deployed and verified on
 2026-12-12 (App Service + Azure Database for MySQL). **The web app and database are now stopped to save credit, so the
 site does not answer**; the evidence is the screenshots in `part4/evidence/azure/` and report Section 9.5. To bring it back:
 `az webapp start -n insedm-app-veh5gs -g rg-insedm-p2-swe`, `az mysql flexible-server start -n insedm-mysql-veh5gs -g rg-insedm-p2-swe`.
