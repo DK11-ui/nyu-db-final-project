@@ -58,8 +58,9 @@ python3 manage.py run_pipeline                # v2.0 of the text model waits for
 Browser end-to-end test (needs the server running and Playwright): `python3 part4/tests/e2e_screenshots.py`.
 Azure deployment: `bash part4/azure4/deploy_p4.sh rg-insedm-p2-swe` in Azure Cloud Shell. The script also creates the
 nightly schedule (Data Factory trigger `nightly_0215` calling `POST /ops/run-pipeline/` with a Key Vault token). Deployed and verified on
-2026-12-12 (App Service + Azure Database for MySQL). **The web app and database are now stopped to save credit, so the
-site does not answer**; the evidence is the screenshots in `part4/evidence/azure/` and report Section 9.5. To bring it back:
+2026-12-12 (App Service + Azure Database for MySQL). The nightly schedule ran there on 2026-12-14 (report Section 9.5).
+**The web app and database are stopped between demonstrations to save credit, so the site may not answer**; the
+evidence is the screenshots in `part4/evidence/azure/` and report Section 9.5. To bring it back:
 `az webapp start -n insedm-app-veh5gs -g rg-insedm-p2-swe`, `az mysql flexible-server start -n insedm-mysql-veh5gs -g rg-insedm-p2-swe`.
 
 Customer and medical records, the ratebook and the payment gateway are synthetic and labelled as such. County
