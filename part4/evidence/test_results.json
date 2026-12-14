@@ -1,5 +1,5 @@
 {
- "tests": 38,
+ "tests": 39,
  "e2e_screens": 32,
  "suites": [
   {
@@ -39,8 +39,8 @@
   },
   {
    "suite": "Text model (unstructured re-training)",
-   "n": 3,
-   "what": "First coded delivery trains and approves v1.0, which tags new statements; a small familiar delivery is only monitored; the December delivery re-trains v2.0 (both trigger rules, all gates, Chief Underwriter task, champion kept until approval, rate models untouched)"
+   "n": 4,
+   "what": "First coded delivery trains and approves v1.0, which tags new statements; a small familiar delivery is only monitored; the December delivery re-trains v2.0 (both trigger rules, all gates, Chief Underwriter task, champion kept until approval, rate models untouched); coded statements are linked to their labels even when the database returns no keys from a bulk insert (MySQL 8 on Azure)"
   },
   {
    "suite": "ORM query counts",

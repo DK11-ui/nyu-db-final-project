@@ -31,7 +31,8 @@ az webapp config appsettings set -g "$RG" -n "$APP" --settings \
   DJANGO_SECRET_KEY="@Microsoft.KeyVault(SecretUri=${KVURI}/django-secret-key/)" \
   PIPELINE_TOKEN="@Microsoft.KeyVault(SecretUri=${KVURI}/pipeline-token/)" \
   DJANGO_DEBUG=0 DJANGO_ALLOWED_HOSTS=".azurewebsites.net" DJANGO_CSRF_ORIGINS="https://*.azurewebsites.net" \
-  LAKE_ROOT=/home/site/lake SCM_DO_BUILD_DURING_DEPLOYMENT=true >/dev/null
+  LAKE_ROOT=/home/site/lake SCM_DO_BUILD_DURING_DEPLOYMENT=true \
+  WEBSITES_CONTAINER_START_TIME_LIMIT=1200 >/dev/null      # first start loads reference data and trains the text model (> 230 s default)
 az webapp config set -g "$RG" -n "$APP" --startup-file "bash startup.sh" >/dev/null
 # package: the Django project + the lake folder the pipeline uses
 HERE="$(cd "$(dirname "$0")/.." && pwd)"; TMP=$(mktemp -d)

@@ -37,7 +37,7 @@ pip install -r part4/app/requirements.txt
 bash part4/reset_demo.sh                      # Part III schema and seed, then Part IV migrations and reference data
 cd part4/app
 python3 manage.py runserver                   # http://127.0.0.1:8000, demo users on the sign-in page, password Demo!2026
-python3 manage.py test tests                  # 38 tests on a fresh copy of the schema
+python3 manage.py test tests                  # 39 tests on a fresh copy of the schema
 ```
 
 New data release (County Health Rankings, March 2026) to see re-training:

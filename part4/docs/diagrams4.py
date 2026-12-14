@@ -439,7 +439,7 @@ def reference():
             ("Azure Database for MySQL", "Flexible Server 8.0,\nSweden Central", 0), ("ADLS Gen2", "bronze / silver / gold,\nParquet", 0),
             ("Synapse + Power BI", "Serverless SQL\non Parquet", 0), ("Key Vault + Entra ID", "Secrets, managed\nidentity", 0)]),
         ("5. MANAGEMENT, MONITORING AND BUILD", "#ECEFF1", "#455A64", [
-            ("Monitoring", "PipelineRun, DriftResult,\nX-SQL-Queries header", 1), ("Testing", "38 automated tests +\nPlaywright end to end", 1),
+            ("Monitoring", "PipelineRun, DriftResult,\nX-SQL-Queries header", 1), ("Testing", "39 automated tests +\nPlaywright end to end", 1),
             ("Build & release", "GitHub, Django migrations,\nreset_demo.sh", 1), ("Operations", "Azure Monitor /\nApplication Insights", 0)]),
         ("6. GOVERNANCE - cross-cutting", "#FFEBEE", "#C62828", [
             ("Data quality", "7 rules per release;\nblocking vs warning", 1), ("Lineage & lifecycle", "DataAsset, AssetLineage,\nhistory, archiving", 0),

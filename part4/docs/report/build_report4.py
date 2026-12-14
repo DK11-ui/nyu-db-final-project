@@ -428,7 +428,7 @@ P("The module runs unattended. `deploy_p4.sh` creates the nightly schedule: an A
   "02:15 New York time. The pipeline reads a token from Key Vault with Data Factory's managed identity and calls `POST /ops/run-pipeline/` on the web app. That "
   "endpoint accepts no session or login, only the token (compared in constant time); it expires old quotes and binders, then runs the pipeline with trigger "
   "SCHEDULE. A test checks the token rule and that the run is recorded as SCHEDULE. The same pipeline can also be run by hand (`python manage.py "
-  "run_pipeline`) or from the data steward's page. The schedule was added after the Azure run of Section 9.5, so the runs recorded in this report were started "
+  "run_pipeline`) or from the data steward's page. It runs on Azure since 14 December (Section 9.5, Figures 9-9 and 9-10). The demonstration runs of Sections 5 and 9.5 were started "
   "by the data steward (trigger MANUAL); from that start to the actuary's or Chief Underwriter's task, no step needed a person. A run with no new files ends in milliseconds with status "
   "NO_CHANGE; the run that processed the March 2026 release took about 1.5 seconds in total.")
 
@@ -618,8 +618,8 @@ P("The application was developed and tested on MariaDB 10.11 (MySQL-compatible) 
   "the Django secret from Key Vault (no secret is stored in code or app settings), opens the database to Azure services, and deploys the code; App Service builds "
   "the Python environment, and the start-up script runs the migrations and reference data and keeps the lake under /home so it survives restarts.")
 H2("9.5 Deployment on Azure: evidence")
-P("Address during the run: https://insedm-app-veh5gs.azurewebsites.net (Sweden Central, Azure for Students). **The web app and the database have since been stopped "
-  "to save student credit, so the address does not answer now; the screenshots below are the evidence.** We repeated the data story of Section 5.4 on Azure, against "
+P("Address: https://insedm-app-veh5gs.azurewebsites.net (Sweden Central, Azure for Students). **The web app and the database are stopped between "
+  "demonstrations to save student credit, so the address may not answer; the screenshots below are the evidence.** On 12 December we repeated the data story of Section 5.4 on Azure, against "
   "Azure Database for MySQL: the actuary approved v2.0, a broken file was blocked, the real March 2026 release was landed in the lake on the App Service file share "
   "(the five-state subset file, same SHA-256 as locally, 685cd22a...79cd; Section 4.2 quotes the hash of the original national file) and the pipeline re-trained v3.0 in about 15 seconds, with exactly the same metrics as the local run (R\u00b2 0.780, MAE 1.035, "
   "income gap 0.1767). The actuary then approved v3.0.")
@@ -636,8 +636,17 @@ IMG(os.path.join(AZ, "az08_v3_approved.png"), 5.2)
 CAP("Figure", "9", "On Azure: v3.0 approved; v2.0 and v1.0 retired, both kept in the registry")
 P("**Two deployment issues we met and fixed.** The upload command timed out while App Service was still installing pandas and scikit-learn (a gateway timeout on the "
   "client, not a failed build), and the site tried to start before the build had finished. The script now deploys asynchronously and polls the build status before it "
-  "waits for the site. After the run the web app and the database are stopped to save credit; `az webapp start` and `az mysql flexible-server start` bring them back. The text-model re-training of Section 4.8 was added after this Azure run. "
-  "It is verified locally by the tests and the browser run; `deploy_p4.sh` deploys it unchanged, because the coded feed travels in data_release.")
+  "waits for the site. `az webapp start` and `az mysql flexible-server start` bring a stopped deployment back.")
+P("**The nightly schedule on Azure (14 December).** We redeployed the final code with `deploy_p4.sh`, which created the Data Factory pipeline and trigger "
+  "nightly_0215 (state Started) and fired it once. The first scheduled run reached the app through the Key Vault token and exposed a defect that only MySQL shows: "
+  "MySQL 8.0, unlike the MariaDB we test on, returns no keys from a multi-row INSERT, so cataloguing the coded physician statements failed and the run was recorded "
+  "as FAILED (Figure 9-9). We fixed it (the keys are read back by file address), added a test that simulates MySQL's behaviour and redeployed. The next scheduled run "
+  "succeeded (Figure 9-10): pipeline run 4, status NO_CHANGE, because the first start had already catalogued the statements and trained the text model on Azure. The "
+  "first start now takes longer than App Service's default 230 seconds, so the script also raises WEBSITES_CONTAINER_START_TIME_LIMIT.")
+IMG(os.path.join(AZ, "az10_schedule_first_run_mysql_bug.png"), 5.4)
+CAP("Figure", "9", "First scheduled run on Azure: Data Factory reached the app, and the run exposed the MySQL-only bulk-insert defect (run 3, FAILED)")
+IMG(os.path.join(AZ, "az11_schedule_run_ok.png"), 5.4)
+CAP("Figure", "9", "After the fix: the schedule is Started and the scheduled run succeeds (Data Factory Succeeded; pipeline run 4, NO_CHANGE)")
 H2("9.6 Governance")
 TABLE([2100, 7620], [["Area", "What the system does"],
       ["Data quality", "Seven rules per release, blocking vs warning; results kept per asset (DataQualityResult); blocked files create a steward task; suppressed values keep the prior period"],
@@ -658,8 +667,7 @@ BUL("**Text model on synthetic data.** The condition-from-text model is trained 
 BUL("**NLP depth.** A dictionary with negation and experiencer rules is transparent and testable but misses paraphrases; a clinical model (for example a fine-tuned "
     "transformer) would raise recall, at the cost of explainability that underwriters and regulators expect.")
 BUL("**County-level model.** County prevalence prices geography, not the individual; individual risk is handled by underwriting rules and exclusions, as in the product design.")
-BUL("**Nightly schedule on Azure and one gate margin.** The Data Factory schedule is created by `deploy_p4.sh` and its endpoint is tested, but it has not "
-    "yet fired on Azure, because it was added after the Azure run of Section 9.5. The 0.05 pp fairness margin (Section 4.5) is still a constant in code rather than a BusinessRule row.")
+BUL("**One gate margin.** The 0.05 pp fairness margin (Section 4.5) is still a constant in code rather than a BusinessRule row.")
 BUL("**Payment gateway.** Tokenization is simulated; production would call a PCI-compliant gateway (the data model already stores only tokens).")
 
 # ================================================================== 11. software
@@ -681,7 +689,7 @@ CAP("Table", "11", "Archive and repository contents")
 CODE("""# requirements: Python 3.11+, MySQL 8.0 or MariaDB 10.11 (root via socket), pip install -r part4/app/requirements.txt
 bash part4/reset_demo.sh                       # Part III schema + seed, Part IV migrations + reference data
 cd part4/app && python3 manage.py runserver    # http://127.0.0.1:8000  (demo users on the sign-in page, password Demo!2026)
-python3 manage.py test tests                   # 38 tests on a fresh copy of the schema
+python3 manage.py test tests                   # 39 tests on a fresh copy of the schema
 mkdir -p ../lake/bronze/chr_supp/ingest_date=2026-12-12   # new data release, to see re-training
 cp ../data_release/*.csv ../lake/bronze/chr_supp/ingest_date=2026-12-12/ && python3 manage.py run_pipeline
 cp -r ../data_release/aps_coded/ingest_date=2026-12-13 ../lake/bronze/ins_aps_coded/ && python3 manage.py run_pipeline   # text model""")
