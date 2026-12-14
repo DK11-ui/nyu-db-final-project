@@ -8,6 +8,8 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Q, Avg, Prefetch
 from django.shortcuts import render, redirect, get_object_or_404
+from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from core.models import (Quote, ModelVersion, RateAdjustment, ModelFairnessResult, Contract, ContractBenefit, ContractPremium,
                          Document, DocumentCondition, CustomerDocument, CustomerCondition, DataAsset, DataQualityResult, DataSource,
@@ -371,3 +373,18 @@ def process(request, inst_id):
     if not (request.user.is_superuser or prof(request).role in ("UNDERWRITER", "ACTUARY", "STEWARD", "AGENT")):
         raise PermissionDenied
     return render(request, "workflow/process.html", {"inst": inst, "events": inst.events.all(), "tasks": inst.tasks.select_related("assignee")})
+
+
+# ---------------------------------------------------------------- scheduler entry point (Azure Data Factory, nightly)
+@csrf_exempt
+@require_POST
+def ops_run_pipeline(request):
+    """POST /ops/run-pipeline/ with header X-Pipeline-Token: runs the data-driven pipeline with trigger SCHEDULE.
+    No session or login: the token (a Key Vault secret) is the only credential, compared in constant time."""
+    import hmac
+    from django.conf import settings
+    token = settings.PIPELINE_TOKEN
+    if not token or not hmac.compare_digest(token, request.headers.get("X-Pipeline-Token", "")):
+        return JsonResponse({"error": "forbidden"}, status=403)
+    r = pipeline.run(trigger="SCHEDULE", user="scheduler")
+    return JsonResponse({"run": r.id, "status": r.status, "summary": r.summary})

@@ -13,6 +13,7 @@ LAKE_ROOT = Path(os.environ.get("LAKE_ROOT", PART4_DIR / "lake"))   # data lake 
 
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-only-key-not-for-production-7f3c2a")
 DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
+PIPELINE_TOKEN = os.environ.get("PIPELINE_TOKEN", "")      # shared secret of the nightly scheduler (Key Vault on Azure); empty = endpoint off
 ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,.azurewebsites.net").split(",")
 CSRF_TRUSTED_ORIGINS = [o for o in os.environ.get("DJANGO_CSRF_ORIGINS", "https://*.azurewebsites.net").split(",") if o]
 

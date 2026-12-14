@@ -167,3 +167,21 @@ class TextModelTests(TestCase):
         self.assertEqual(textmodel.champion().version, "2.0")
         self.assertEqual(ModelVersion.objects.get(model_name="aps_condition_text", version="1.0").status, "RETIRED")
         self.assertEqual(registry.champion().status, rate_champion.status)  # the rate model family is untouched
+
+
+class SchedulerEndpointTests(TestCase):
+    """The nightly scheduler (Azure Data Factory) calls POST /ops/run-pipeline/ with a Key Vault token."""
+
+    def test_token_required_and_run_recorded_as_schedule(self):
+        from django.test import override_settings
+        url = "/ops/run-pipeline/"
+        with override_settings(PIPELINE_TOKEN=""):
+            self.assertEqual(self.client.post(url, HTTP_X_PIPELINE_TOKEN="").status_code, 403)       # endpoint off without a token
+        with override_settings(PIPELINE_TOKEN="s3cret-token"):
+            self.assertEqual(self.client.post(url).status_code, 403)
+            self.assertEqual(self.client.post(url, HTTP_X_PIPELINE_TOKEN="wrong").status_code, 403)
+            self.assertEqual(self.client.get(url, HTTP_X_PIPELINE_TOKEN="s3cret-token").status_code, 405)
+            r = self.client.post(url, HTTP_X_PIPELINE_TOKEN="s3cret-token")
+            self.assertEqual(r.status_code, 200)
+            self.assertEqual(r.json()["status"], "NO_CHANGE")
+            self.assertEqual(PipelineRun.objects.get(pk=r.json()["run"]).trigger, "SCHEDULE")
