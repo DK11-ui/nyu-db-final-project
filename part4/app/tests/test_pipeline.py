@@ -186,3 +186,22 @@ class SchedulerEndpointTests(TestCase):
             self.assertEqual(r.json()["status"], "NO_CHANGE")
             self.assertTrue(r.json()["housekeeping"].startswith("expired"))
             self.assertEqual(PipelineRun.objects.get(pk=r.json()["run"]).trigger, "SCHEDULE")
+
+
+class MySQLBulkInsertTests(TestCase):
+    """Azure Database for MySQL 8.0 returns no keys from bulk_create; the coded feed must still link its labels."""
+
+    def test_ingest_coded_without_returned_keys(self):
+        from unittest import mock
+        from django.db import connection
+        from riskengine import textmodel
+        d = land_coded("2026-11-18", "2026-12-14", only=5)
+        try:
+            with mock.patch.object(type(connection.features), "can_return_rows_from_bulk_insert", new_callable=mock.PropertyMock, return_value=False):
+                n, _ = textmodel.ingest_coded("2026-12-14", sorted(d.glob("*.txt")), "t")
+            self.assertEqual(n, 5)
+            docs = Document.objects.filter(metadata__feed="ins_aps_coded", document_date="2026-12-14")
+            self.assertEqual(docs.count(), 5)
+            self.assertTrue(DocumentCondition.objects.filter(document__in=docs, method="KEYWORD").exists())
+        finally:
+            shutil.rmtree(d, ignore_errors=True)

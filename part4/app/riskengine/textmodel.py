@@ -159,7 +159,11 @@ def ingest_coded(ingest, paths, actor):
                              metadata={"synthetic": True, "feed": FOLDER, "ingested_by": actor, "icd10": codes.get(p.name, []),
                                        "split": "test" if is_test(sha) else "train"}))
         texts.append(text)
-    Document.objects.bulk_create(docs, batch_size=500)          # MariaDB returns the new keys (RETURNING)
+    Document.objects.bulk_create(docs, batch_size=500)
+    if docs and docs[0].pk is None:                           # MySQL 8 does not return keys from a multi-row INSERT (MariaDB does)
+        ids = dict(Document.objects.filter(storage_uri__in=[d.storage_uri for d in docs]).values_list("storage_uri", "document_id"))
+        for d in docs:
+            d.pk = ids[d.storage_uri]
     rows = []
     for doc, p, text in zip(docs, paths, texts):
         rows += [DocumentCondition(document=doc, condition_id=c, method=LABEL, negated=False, confidence=Decimal("1.000"))
