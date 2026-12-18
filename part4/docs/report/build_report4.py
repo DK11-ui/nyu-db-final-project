@@ -158,7 +158,7 @@ BUL("**Extra credit, object-relational mapping**: the application never writes S
     f"{BEN['n_plus_one_quote_list']['naive']['statements']} SQL statements to 1).")
 BUL("**The final end-to-end reference architecture** (business, application, information/DIKW and technology views, with governance: data quality, loss and leakage "
     "prevention, data lifecycle, bias, fairness, accountability and transparency).")
-P(f"Everything was run end to end on MySQL-compatible MariaDB 10.11 and deployed and verified on Azure (App Service with Azure Database for MySQL; the site is now stopped to save credit, and Section 9.5 holds the evidence): {NT} automated tests pass and a browser test of {NE} steps produced {NE} screenshots (all in part4/evidence/screens; {NS} of them are shown in Section 5). "
+P(f"Everything was run end to end on MySQL-compatible MariaDB 10.11 and deployed and verified on Azure (App Service with Azure Database for MySQL; live at https://insedm-app-veh5gs.azurewebsites.net, running nightly on its own; Section 9.5 holds the evidence): {NT} automated tests pass and a browser test of {NE} steps produced {NE} screenshots (all in part4/evidence/screens; {NS} of them are shown in Section 5). "
   f"Software for Parts I-IV is in the GitHub repository: {repo}.")
 
 TABLE([3200, 6520], [["Project step (specification)", "Where it is met in this report"],
@@ -618,8 +618,8 @@ P("The application was developed and tested on MariaDB 10.11 (MySQL-compatible) 
   "the Django secret from Key Vault (no secret is stored in code or app settings), opens the database to Azure services, and deploys the code; App Service builds "
   "the Python environment, and the start-up script runs the migrations and reference data and keeps the lake under /home so it survives restarts.")
 H2("9.5 Deployment on Azure: evidence")
-P("Address: https://insedm-app-veh5gs.azurewebsites.net (Sweden Central, Azure for Students). **The web app and the database are stopped between "
-  "demonstrations to save student credit, so the address may not answer; the screenshots below are the evidence.** On 12 December we repeated the data story of Section 5.4 on Azure, against "
+P("Address: https://insedm-app-veh5gs.azurewebsites.net (Sweden Central, Azure for Students). The site is live and runs the nightly "
+  "schedule. It runs on student credit, so it may be stopped after the course; the screenshots below are the evidence either way. On 12 December we repeated the data story of Section 5.4 on Azure, against "
   "Azure Database for MySQL: the actuary approved v2.0, a broken file was blocked, the real March 2026 release was landed in the lake on the App Service file share "
   "(the five-state subset file, same SHA-256 as locally, 685cd22a...79cd; Section 4.2 quotes the hash of the original national file) and the pipeline re-trained v3.0 in about 15 seconds, with exactly the same metrics as the local run (R\u00b2 0.780, MAE 1.035, "
   "income gap 0.1767). The actuary then approved v3.0.")
