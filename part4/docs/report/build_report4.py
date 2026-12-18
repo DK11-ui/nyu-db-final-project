@@ -428,7 +428,7 @@ P("The module runs unattended. `deploy_p4.sh` creates the nightly schedule: an A
   "02:15 New York time. The pipeline reads a token from Key Vault with Data Factory's managed identity and calls `POST /ops/run-pipeline/` on the web app. That "
   "endpoint accepts no session or login, only the token (compared in constant time); it expires old quotes and binders, then runs the pipeline with trigger "
   "SCHEDULE. A test checks the token rule and that the run is recorded as SCHEDULE. The same pipeline can also be run by hand (`python manage.py "
-  "run_pipeline`) or from the data steward's page. It runs on Azure since 14 December (Section 9.5, Figures 9-9 and 9-10). The demonstration runs of Sections 5 and 9.5 were started "
+  "run_pipeline`) or from the data steward's page. It runs on Azure since 14 December and fired by itself on the following nights (Section 9.5, Figures 9-9 to 9-11). The demonstration runs of Sections 5 and 9.5 were started "
   "by the data steward (trigger MANUAL); from that start to the actuary's or Chief Underwriter's task, no step needed a person. A run with no new files ends in milliseconds with status "
   "NO_CHANGE; the run that processed the March 2026 release took about 1.5 seconds in total.")
 
@@ -647,6 +647,10 @@ IMG(os.path.join(AZ, "az10_schedule_first_run_mysql_bug.png"), 5.4)
 CAP("Figure", "9", "First scheduled run on Azure: Data Factory reached the app, and the run exposed the MySQL-only bulk-insert defect (run 3, FAILED)")
 IMG(os.path.join(AZ, "az11_schedule_run_ok.png"), 5.4)
 CAP("Figure", "9", "After the fix: the schedule is Started and the scheduled run succeeds (Data Factory Succeeded; pipeline run 4, NO_CHANGE)")
+P("**Unattended since then.** With nobody at the keyboard, the trigger fired at 02:15 New York time on 15, 16 and 17 December; each Data Factory run "
+  "succeeded and the app recorded pipeline runs 5, 6 and 7 with status NO_CHANGE (no new data had arrived), after expiring old quotes and binders (Figure 9-11).")
+IMG(os.path.join(AZ, "az12_schedule_three_nights.png"), 5.4)
+CAP("Figure", "9", "Three unattended nights on Azure: runs invoked by ScheduleTrigger on 15-17 December, and what the app answered (pipeline runs 5-7, NO_CHANGE)")
 H2("9.6 Governance")
 TABLE([2100, 7620], [["Area", "What the system does"],
       ["Data quality", "Seven rules per release, blocking vs warning; results kept per asset (DataQualityResult); blocked files create a steward task; suppressed values keep the prior period"],
